@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings — Humanon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: "class" };</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <div id="app-shell">
+    <div class="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+      <div id="settings-alert" class="hidden"></div>
+      <form id="settings-form" class="space-y-4">
+        <div>
+          <label class="mb-1 block text-sm font-medium">Appearance Theme</label>
+          <select name="theme" id="settings-theme"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </div>
+        <label class="flex items-center gap-2.5 text-sm">
+          <input type="checkbox" name="enableReminders" id="settings-reminders" class="rounded" />
+          <span>Enable deadline reminders</span>
+        </label>
+        <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+          Save Preferences
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { apiRequest } from "/js/api.js";
+    import { initLayout } from "/js/layout.js";
+    import { applyTheme, getSavedTheme } from "/js/theme.js";
+    import { showAlert } from "/js/dom.js";
+
+    initLayout({ title: "Settings" });
+
+    const themeSelect = document.getElementById("settings-theme");
+    const remindersCheck = document.getElementById("settings-reminders");
+    const alertEl = document.getElementById("settings-alert");
+
+    themeSelect.value = getSavedTheme();
+
+    apiRequest("/auth/profile").then(({ data }) => {
+      if (data.theme) themeSelect.value = data.theme;
+      remindersCheck.checked = Boolean(data.enableReminders);
+    });
+
+    document.getElementById("settings-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await apiRequest("/auth/settings", {
+          method: "PUT",
+          body: JSON.stringify({
+            theme: themeSelect.value,
+            enableReminders: remindersCheck.checked,
+          }),
+        });
+        applyTheme(themeSelect.value);
+        showAlert(alertEl, "Settings saved to database.", "success");
+      } catch (err) {
+        showAlert(alertEl, err.message, "error");
+      }
+    });
+  </script>
+</body>
+</html>

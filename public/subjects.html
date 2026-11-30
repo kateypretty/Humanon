@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subjects — Humanon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: "class" };</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <div id="app-shell">
+    <div class="mx-auto max-w-5xl space-y-6">
+      <div id="subject-alert" class="hidden"></div>
+
+      <form id="subject-form" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-900">
+        <input type="text" name="name" required placeholder="Subject name (e.g., AP 6)"
+          class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+        <input type="text" name="code" placeholder="Code (e.g., IT-302)"
+          class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+        <div class="flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800">
+          <span class="text-xs text-slate-500">Color</span>
+          <input type="color" name="color" value="#4f46e5" class="h-7 w-10 cursor-pointer border-0 bg-transparent" />
+        </div>
+        <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+          Add Subject
+        </button>
+      </form>
+
+      <div id="subject-list" class="grid gap-3 sm:grid-cols-2"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initLayout } from "/js/layout.js";
+    import { initSubjectsPage } from "/js/subjects.js";
+
+    initLayout({ title: "Subjects" });
+    initSubjectsPage({
+      listEl: document.getElementById("subject-list"),
+      formEl: document.getElementById("subject-form"),
+      alertEl: document.getElementById("subject-alert"),
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile — Humanon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: "class" };</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <div id="app-shell">
+    <div class="mx-auto max-w-4xl space-y-6">
+      <!-- Profile Banner Card -->
+      <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div class="flex items-center gap-4">
+          <div id="profile-avatar"
+            class="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-600 text-2xl font-bold text-white shadow-sm">
+            U
+          </div>
+          <div>
+            <h2 id="profile-display-name" class="text-xl font-bold tracking-tight">Student</h2>
+            <p id="profile-display-sub" class="text-sm text-slate-500 dark:text-slate-400">@username • email@example.com</p>
+          </div>
+        </div>
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+          <i data-lucide="shield-check" class="h-3.5 w-3.5"></i>
+          <span>Student Account</span>
+        </span>
+      </div>
+
+      <div id="profile-alert" class="hidden"></div>
+
+      <!-- Editable Account & Security Form -->
+      <form id="profile-form" class="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div>
+          <h3 class="text-base font-bold">Account Information</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Update your display name, username, and email address</p>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="name" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Full Name
+            </label>
+            <input id="name" type="text" name="name" placeholder="Your full name"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800" />
+          </div>
+
+          <div>
+            <label for="username" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Username
+            </label>
+            <input id="username" type="text" name="username" required
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="email" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Email Address
+            </label>
+            <input id="email" type="email" name="email" required
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800" />
+          </div>
+        </div>
+
+        <!-- Password Change Section -->
+        <div class="border-t border-slate-200 pt-6 dark:border-slate-800">
+          <h3 class="text-base font-bold">Change Password</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Leave blank if you want to keep your current password
+          </p>
+
+          <div class="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="currentPassword" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Current Password
+              </label>
+              <div class="relative">
+                <input id="currentPassword" type="password" name="currentPassword" autocomplete="current-password"
+                  placeholder="Enter current password"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800" />
+                <button type="button" data-toggle-pass="currentPassword" aria-label="Toggle current password"
+                  class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                  <i data-lucide="eye" class="h-4 w-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="newPassword" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                New Password
+              </label>
+              <div class="relative">
+                <input id="newPassword" type="password" name="newPassword" minlength="6" autocomplete="new-password"
+                  placeholder="At least 6 characters"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800" />
+                <button type="button" data-toggle-pass="newPassword" aria-label="Toggle new password"
+                  class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                  <i data-lucide="eye" class="h-4 w-4"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
+          <button id="reset-profile-btn" type="button"
+            class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+            Reset
+          </button>
+          <button type="submit"
+            class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">
+            <i data-lucide="save" class="h-4 w-4"></i>
+            <span>Save Changes</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { apiRequest, getToken, setAuth } from "/js/api.js";
+    import { initLayout } from "/js/layout.js";
+    import { showAlert } from "/js/dom.js";
+
+    initLayout({ title: "My Profile" });
+
+    const form = document.getElementById("profile-form");
+    const alertEl = document.getElementById("profile-alert");
+    let loadedProfile = null;
+
+    function paintBanner(user) {
+      const label = user.name?.trim() || user.username || "Student";
+      document.getElementById("profile-avatar").textContent = label[0].toUpperCase();
+      document.getElementById("profile-display-name").textContent = label;
+      document.getElementById("profile-display-sub").textContent =
+        `@${user.username || ""} • ${user.email || ""}`;
+    }
+
+    function fillForm(user) {
+      loadedProfile = user;
+      form.name.value = user.name || "";
+      form.username.value = user.username || "";
+      form.email.value = user.email || "";
+      form.currentPassword.value = "";
+      form.newPassword.value = "";
+      paintBanner(user);
+    }
+
+    async function loadProfile() {
+      try {
+        const { data } = await apiRequest("/auth/profile");
+        if (data) fillForm(data);
+      } catch (err) {
+        showAlert(alertEl, err.message, "error");
+      }
+    }
+
+    document.querySelectorAll("[data-toggle-pass]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById(btn.dataset.togglePass);
+        if (input) input.type = input.type === "password" ? "text" : "password";
+      });
+    });
+
+    document.getElementById("reset-profile-btn")?.addEventListener("click", () => {
+      if (loadedProfile) fillForm(loadedProfile);
+      alertEl.classList.add("hidden");
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      alertEl.classList.add("hidden");
+
+      const payload = {
+        name: form.name.value.trim(),
+        username: form.username.value.trim(),
+        email: form.email.value.trim(),
+      };
+
+      if (form.newPassword.value) {
+        payload.currentPassword = form.currentPassword.value;
+        payload.newPassword = form.newPassword.value;
+      }
+
+      try {
+        const res = await apiRequest("/auth/profile", {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+        if (res.user) {
+          setAuth(getToken(), res.user);
+          fillForm(res.user);
+        }
+        showAlert(alertEl, res.message || "Profile updated.", "success");
+      } catch (err) {
+        showAlert(alertEl, err.message, "error");
+      }
+    });
+
+    loadProfile();
+  </script>
+</body>
+</html>

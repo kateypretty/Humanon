@@ -2,42 +2,46 @@ require("dotenv").config();
 const path = require("path");
 const express = require("express");
 const cors = require("cors");
+
 const { sequelize } = require("./models");
-const verifyToken = require("./middleware/authMiddleware");
-const authCtrl = require("./controllers/authController");
-const taskCtrl = require("./controllers/taskController");
-const subjCtrl = require("./controllers/subjectController");
+const authRoutes = require("./routes/authRoutes");
+const subjectRoutes = require("./routes/subjectRoutes");
+const taskRoutes = require("./routes/taskRoutes");
+const notificationRoutes = require("./routes/notifcationRoutes");
 
 const app = express();
 const PORT = process.env.PORT || 4000;
+const publicDir = path.join(__dirname, "../public");
 
+// 1. Middleware & Static Files
 app.use(cors());
 app.use(express.json());
-app.use(express.static(path.join(__dirname, "../public")));
+app.use(express.static(publicDir));
 
-// Auth REST Endpoints (Test in Postman!)
-app.post("/api/auth/register", authCtrl.register);
-app.post("/api/auth/login", authCtrl.login);
-app.get("/api/auth/profile", verifyToken, authCtrl.getProfile);
-app.put("/api/auth/settings", verifyToken, authCtrl.updateSettings);
+// 2. Modular API Routes
+app.use("/api/auth", authRoutes);
+app.use("/api/subjects", subjectRoutes);
+app.use("/api/tasks", taskRoutes);
+app.use("/api/notifications", notificationRoutes);
 
-// Subject REST Endpoints
-app.get("/api/subjects", verifyToken, subjCtrl.getSubjects);
-app.post("/api/subjects", verifyToken, subjCtrl.createSubject);
-app.delete("/api/subjects/:id", verifyToken, subjCtrl.deleteSubject);
+// 3. Default Entry Route
+app.get("/", (req, res) => {
+  res.sendFile(path.join(publicDir, "login.html"));
+});
 
-// Task REST Endpoints
-app.get("/api/tasks", verifyToken, taskCtrl.getTasks);
-app.post("/api/tasks", verifyToken, taskCtrl.createTask);
-app.put("/api/tasks/:id", verifyToken, taskCtrl.updateTask);
-app.patch("/api/tasks/:id/toggle", verifyToken, taskCtrl.toggleTask);
-app.delete("/api/tasks/:id", verifyToken, taskCtrl.deleteTask);
-
+// 4. Database Connection & Server Startup
 async function start() {
-  await sequelize.authenticate();
-  await sequelize.sync({ alter: true });
-  console.log("PostgreSQL connected & Sequelize models synced.");
-  app.listen(PORT, () => console.log(`Humanon running at http://localhost:${PORT}`));
+  try {
+    await sequelize.authenticate();
+    await sequelize.sync({ alter: true });
+    console.log("PostgreSQL connected & Sequelize models synced.");
+    app.listen(PORT, () => {
+      console.log(`Humanon running at http://localhost:${PORT}`);
+    });
+  } catch (err) {
+    console.error("Failed to start Humanon server:", err);
+    process.exit(1);
+  }
 }
 
 start();

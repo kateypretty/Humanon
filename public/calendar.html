@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendar — Humanon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: "class" };</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+</head>
+<body>
+  <div id="app-shell">
+    <div class="mx-auto max-w-6xl rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      <div id="calendar"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { apiRequest } from "/js/api.js";
+    import { initLayout } from "/js/layout.js";
+
+    let calendarInstance;
+
+    async function renderCalendar() {
+      const { data: tasks = [] } = await apiRequest("/tasks");
+      const events = tasks.map((t) => ({
+        title: `${t.title} (${t.status})`,
+        start: t.dueDate,
+        backgroundColor: t.Subject?.color || "#4f46e5",
+        borderColor: t.Subject?.color || "#4f46e5",
+      }));
+
+      const el = document.getElementById("calendar");
+      if (calendarInstance) calendarInstance.destroy();
+      calendarInstance = new FullCalendar.Calendar(el, {
+        initialView: "dayGridMonth",
+        headerToolbar: {
+          left: "prev,next today",
+          center: "title",
+          right: "dayGridMonth,timeGridWeek,listWeek",
+        },
+        events,
+      });
+      calendarInstance.render();
+    }
+
+    initLayout({ title: "Calendar", onTaskCreated: renderCalendar });
+    renderCalendar();
+  </script>
+</body>
+</html>

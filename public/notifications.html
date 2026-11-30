@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notifications — Humanon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: "class" };</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <div id="app-shell">
+    <div class="mx-auto max-w-4xl space-y-4">
+      <div id="notifications-list" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initLayout } from "/js/layout.js";
+    import { loadNotifications } from "/js/notifcations.js";
+
+    initLayout({ title: "Notifications" });
+    loadNotifications(document.getElementById("notifications-list"));
+  </script>
+</body>
+</html>

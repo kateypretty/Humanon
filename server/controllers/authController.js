@@ -49,3 +49,50 @@ exports.updateSettings = async (req, res) => {
   await user.update(req.body);
   return res.status(200).json({ message: "Settings updated", data: user });
 };
+exports.updateProfile = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.user.id);
+    if (!user) return res.status(404).json({ error: "User not found." });
+
+    const { name, username, email, currentPassword, newPassword } = req.body;
+
+    if (!username || !email) {
+      return res.status(400).json({ error: "Username and email are required." });
+    }
+
+    const updates = {
+      name: (name || "").trim(),
+      username: username.trim(),
+      email: email.trim(),
+    };
+
+    if (newPassword) {
+      if (!currentPassword) {
+        return res.status(400).json({ error: "Current password is required to set a new password." });
+      }
+      const isMatch = await bcrypt.compare(currentPassword, user.passwordHash);
+      if (!isMatch) {
+        return res.status(401).json({ error: "Current password is incorrect." });
+      }
+      if (newPassword.length < 6) {
+        return res.status(400).json({ error: "New password must be at least 6 characters." });
+      }
+      updates.passwordHash = await bcrypt.hash(newPassword, 10);
+    }
+
+    await user.update(updates);
+
+    return res.status(200).json({
+      message: "Profile updated successfully.",
+      user: {
+        id: user.id,
+        name: user.name,
+        username: user.username,
+        email: user.email,
+        theme: user.theme,
+      },
+    });
+  } catch (err) {
+    return res.status(400).json({ error: err.errors?.[0]?.message || err.message });
+  }
+};

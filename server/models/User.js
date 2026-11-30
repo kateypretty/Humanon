@@ -2,6 +2,7 @@ const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
 
 const User = sequelize.define("User", {
+  name: { type: DataTypes.STRING(120), allowNull: false, defaultValue: "" },
   username: { type: DataTypes.STRING(100), allowNull: false, unique: true },
   email: { type: DataTypes.STRING(150), allowNull: false, unique: true },
   passwordHash: { type: DataTypes.STRING, allowNull: false },
