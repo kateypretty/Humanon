@@ -10,6 +10,9 @@ const User = sequelize.define("User", {
   yearLevel: { type: DataTypes.STRING(50), defaultValue: "3rd Year" },
   theme: { type: DataTypes.STRING(20), defaultValue: "light" },
   enableReminders: { type: DataTypes.BOOLEAN, defaultValue: true },
+  reminderHours: { type: DataTypes.INTEGER, defaultValue: 48 },
+  defaultEstimatedMinutes: { type: DataTypes.INTEGER, defaultValue: 60 },
+  browserNotifications: { type: DataTypes.BOOLEAN, defaultValue: false },
 });
 
 module.exports = User;

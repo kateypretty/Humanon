@@ -7,6 +7,7 @@ router.use(verifyToken);
 
 router.get("/", subjCtrl.getSubjects);
 router.post("/", subjCtrl.createSubject);
+router.put("/:id", subjCtrl.updateSubject);
 router.delete("/:id", subjCtrl.deleteSubject);
 
 module.exports = router;

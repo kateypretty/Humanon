@@ -7,20 +7,52 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: "class" };</script>
   <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/css/neumorphism.css" />
 </head>
 <body>
   <div id="app-shell">
-    <div class="mx-auto max-w-4xl space-y-4">
+    <div class="mx-auto max-w-4xl space-y-5">
+      <div class="neu-card flex flex-wrap items-center justify-between gap-3 p-5">
+        <div class="flex items-center gap-3">
+          <div class="neu-icon-well flex h-10 w-10 items-center justify-center">
+            <i data-lucide="bell-ring" class="h-4 w-4"></i>
+          </div>
+          <p id="notif-meta" class="text-xs font-medium text-slate-500">Checking upcoming deadlines...</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="clear-dismissed-btn" type="button" class="neu-btn px-3.5 py-2 text-xs font-semibold">Show Dismissed</button>
+          <a href="/settings.html" class="neu-btn-primary px-3.5 py-2 text-xs font-bold">Reminder Settings</a>
+        </div>
+      </div>
+
       <div id="notifications-list" class="space-y-3"></div>
     </div>
   </div>
 
   <script type="module">
-    import { initLayout } from "/js/layout.js";
+    import { initLayout, refreshNotificationBadge } from "/js/layout.js";
     import { loadNotifications } from "/js/notifcations.js";
 
-    initLayout({ title: "Notifications" });
-    loadNotifications(document.getElementById("notifications-list"));
+    await initLayout({
+      title: "Notifications",
+      subtitle: "Overdue items and upcoming deadline alerts",
+      onTaskSaved: () => {
+        const listEl = document.getElementById("notifications-list");
+        const metaEl = document.getElementById("notif-meta");
+        loadNotifications(listEl, metaEl);
+      },
+    });
+
+    const listEl = document.getElementById("notifications-list");
+    const metaEl = document.getElementById("notif-meta");
+
+    document.getElementById("clear-dismissed-btn")?.addEventListener("click", () => {
+      localStorage.removeItem("humanon_dismissed_alerts");
+      loadNotifications(listEl, metaEl);
+      refreshNotificationBadge();
+    });
+
+    loadNotifications(listEl, metaEl);
   </script>
 </body>
 </html>

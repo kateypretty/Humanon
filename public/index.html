@@ -7,42 +7,77 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: "class" };</script>
   <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/css/neumorphism.css" />
 </head>
 <body>
   <div id="app-shell">
     <div class="mx-auto max-w-6xl space-y-6">
-      <!-- 4 Stat Cards -->
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <p class="text-xs font-semibold uppercase text-slate-400">Total Tasks</p>
-          <p id="stat-total" class="mt-2 text-3xl font-bold">0</p>
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="neu-card flex items-center justify-between p-6">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Tasks</p>
+            <p id="stat-total" class="mt-2 text-3xl font-extrabold tracking-tight">0</p>
+          </div>
+          <div class="neu-icon-well flex h-12 w-12 items-center justify-center">
+            <i data-lucide="layers" class="h-5 w-5"></i>
+          </div>
         </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <p class="text-xs font-semibold uppercase text-amber-500">Pending</p>
-          <p id="stat-pending" class="mt-2 text-3xl font-bold">0</p>
+        <div class="neu-card flex items-center justify-between p-6">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-500">Pending</p>
+            <p id="stat-pending" class="mt-2 text-3xl font-extrabold tracking-tight">0</p>
+          </div>
+          <div class="neu-icon-well flex h-12 w-12 items-center justify-center text-amber-500">
+            <i data-lucide="clock" class="h-5 w-5"></i>
+          </div>
         </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <p class="text-xs font-semibold uppercase text-rose-500">Overdue</p>
-          <p id="stat-overdue" class="mt-2 text-3xl font-bold">0</p>
+        <div class="neu-card flex items-center justify-between p-6">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-rose-500">Overdue</p>
+            <p id="stat-overdue" class="mt-2 text-3xl font-extrabold tracking-tight">0</p>
+          </div>
+          <div class="neu-icon-well flex h-12 w-12 items-center justify-center text-rose-500">
+            <i data-lucide="alert-circle" class="h-5 w-5"></i>
+          </div>
         </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <p class="text-xs font-semibold uppercase text-emerald-500">Completed</p>
-          <p id="stat-completed" class="mt-2 text-3xl font-bold">0</p>
+        <div class="neu-card flex items-center justify-between p-6">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-500">Completed</p>
+            <p id="stat-completed" class="mt-2 text-3xl font-extrabold tracking-tight">0</p>
+          </div>
+          <div class="neu-icon-well flex h-12 w-12 items-center justify-center text-emerald-500">
+            <i data-lucide="check-circle-2" class="h-5 w-5"></i>
+          </div>
         </div>
       </div>
 
-      <!-- Smart Suggestions + Upcoming Tasks -->
+      <div class="neu-card flex flex-wrap items-center justify-between gap-4 p-5">
+        <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+          <span id="workload-today" class="neu-pill px-3.5 py-1.5">0 due today</span>
+          <span id="workload-week" class="neu-pill px-3.5 py-1.5">0 this week</span>
+        </div>
+        <div class="flex min-w-[220px] flex-1 max-w-xs items-center gap-3">
+          <div class="neu-inset h-3 flex-1 overflow-hidden p-0.5">
+            <div id="completion-bar" class="neu-progress-fill h-full rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <span id="completion-pct" class="neu-accent-text text-xs font-extrabold">0%</span>
+        </div>
+      </div>
+
       <div class="grid gap-6 lg:grid-cols-3">
-        <div class="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5 dark:border-indigo-900/50 dark:bg-indigo-950/30">
-          <h2 class="text-sm font-bold text-indigo-700 dark:text-indigo-300">Smart Study Suggestions</h2>
-          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Prioritized by urgency, priority & estimated duration</p>
-          <div id="smart-suggestions" class="mt-4 space-y-2.5 text-sm"></div>
+        <div class="neu-card p-6">
+          <div class="flex items-center gap-2">
+            <i data-lucide="sparkles" class="h-4 w-4"></i>
+            <h2 class="text-base font-extrabold tracking-tight">Smart Study Suggestions</h2>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">Scored by urgency, priority & estimated duration</p>
+          <div id="smart-suggestions" class="mt-4 space-y-3 text-sm"></div>
         </div>
 
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
+        <div class="neu-card p-6 lg:col-span-2">
           <div class="mb-4 flex items-center justify-between">
-            <h2 class="text-base font-bold">Upcoming Deadlines</h2>
-            <a href="/tasks.html" class="text-xs font-semibold text-indigo-600 hover:underline">View all tasks →</a>
+            <h2 class="text-base font-extrabold tracking-tight">Upcoming Deadlines</h2>
+            <a href="/tasks.html" class="neu-pill px-3 py-1 text-xs font-bold hover:opacity-80">View all tasks →</a>
           </div>
           <div id="upcoming-tasks" class="space-y-3"></div>
         </div>
@@ -51,68 +86,14 @@
   </div>
 
   <script type="module">
-    import { apiRequest } from "/js/api.js";
     import { initLayout } from "/js/layout.js";
-    import { escapeHtml, formatDueDate, applyDataColors } from "/js/dom.js";
+    import { loadDashboard } from "/js/dashboard.js";
 
-    async function loadDashboard() {
-      const { data: tasks = [] } = await apiRequest("/tasks");
-      const now = new Date();
-      const completed = tasks.filter((t) => t.status === "COMPLETED");
-      const active = tasks.filter((t) => t.status !== "COMPLETED");
-      const overdue = active.filter((t) => new Date(t.dueDate) < now);
-
-      document.getElementById("stat-total").textContent = tasks.length;
-      document.getElementById("stat-pending").textContent = active.length;
-      document.getElementById("stat-overdue").textContent = overdue.length;
-      document.getElementById("stat-completed").textContent = completed.length;
-
-      // Smart Suggestions: top 3 active tasks sorted by priority DESC, dueDate ASC
-      const suggested = [...active]
-        .sort((a, b) => b.priority - a.priority || new Date(a.dueDate) - new Date(b.dueDate))
-        .slice(0, 3);
-
-      document.getElementById("smart-suggestions").innerHTML = suggested.length
-        ? suggested
-            .map(
-              (t) => `
-              <div class="rounded-xl bg-white p-3 shadow-2xs dark:bg-slate-900">
-                <p class="font-semibold text-slate-900 dark:text-white">${escapeHtml(t.title)}</p>
-                <p class="mt-0.5 text-xs text-slate-500">P${t.priority} • ${t.estimatedMinutes} mins • Due ${formatDueDate(t.dueDate)}</p>
-              </div>`
-            )
-            .join("")
-        : `<p class="text-xs text-slate-500">All caught up! Add a task using "+ New Task".</p>`;
-
-      // Upcoming Deadlines
-      const upcomingEl = document.getElementById("upcoming-tasks");
-      upcomingEl.innerHTML = active.length
-        ? active
-            .slice(0, 6)
-            .map(
-              (t) => `
-              <div class="flex items-center justify-between rounded-xl border border-slate-100 p-3.5 dark:border-slate-800">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="font-semibold text-sm">${escapeHtml(t.title)}</span>
-                    ${
-                      t.Subject
-                        ? `<span class="rounded-full px-2 py-0.5 text-[11px] font-medium text-white" data-color="${escapeHtml(t.Subject.color)}">${escapeHtml(t.Subject.name)}</span>`
-                        : ""
-                    }
-                  </div>
-                  <p class="mt-0.5 text-xs text-slate-500">${escapeHtml(t.taskType)} • Due ${formatDueDate(t.dueDate)}</p>
-                </div>
-                <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium dark:bg-slate-800">P${t.priority}</span>
-              </div>`
-            )
-            .join("")
-        : `<p class="text-sm text-slate-500">No upcoming deadlines.</p>`;
-
-      applyDataColors(upcomingEl);
-    }
-
-    initLayout({ title: "Dashboard", onTaskCreated: loadDashboard });
+    await initLayout({
+      title: "Dashboard",
+      subtitle: "Track deadlines, study load, and task progress",
+      onTaskSaved: loadDashboard,
+    });
     loadDashboard();
   </script>
 </body>
