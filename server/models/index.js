@@ -1,6 +1,6 @@
 const sequelize = require("../config/database");
 const User = require("./User");
-const Subject = require("./subject");
+const Subject = require("./Subject");
 const Task = require("./Task");
 
 User.hasMany(Subject, { foreignKey: "userId", onDelete: "CASCADE" });

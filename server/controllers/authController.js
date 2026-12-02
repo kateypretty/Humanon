@@ -2,6 +2,22 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { User } = require("../models");
 
+function sanitizeUser(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    username: user.username,
+    email: user.email,
+    course: user.course,
+    yearLevel: user.yearLevel,
+    theme: user.theme,
+    enableReminders: user.enableReminders,
+    reminderHours: user.reminderHours,
+    defaultEstimatedMinutes: user.defaultEstimatedMinutes,
+    browserNotifications: user.browserNotifications,
+  };
+}
+
 exports.register = async (req, res) => {
   try {
     const { username, email, password, course, yearLevel } = req.body;
@@ -15,7 +31,7 @@ exports.register = async (req, res) => {
     return res.status(201).json({
       message: "Account created",
       token,
-      user: { id: user.id, username: user.username, email: user.email, theme: user.theme },
+      user: sanitizeUser(user),
     });
   } catch (err) {
     return res.status(400).json({ error: err.errors?.[0]?.message || err.message });
@@ -32,7 +48,7 @@ exports.login = async (req, res) => {
     const token = jwt.sign({ id: user.id, username: user.username }, process.env.JWT_SECRET, { expiresIn: "7d" });
     return res.status(200).json({
       token,
-      user: { id: user.id, username: user.username, email: user.email, theme: user.theme },
+      user: sanitizeUser(user),
     });
   } catch (err) {
     return res.status(500).json({ error: err.message });
@@ -45,16 +61,34 @@ exports.getProfile = async (req, res) => {
 };
 
 exports.updateSettings = async (req, res) => {
-  const user = await User.findByPk(req.user.id);
-  await user.update(req.body);
-  return res.status(200).json({ message: "Settings updated", data: user });
+  try {
+    const user = await User.findByPk(req.user.id);
+    if (!user) return res.status(404).json({ error: "User not found." });
+
+    const { theme, enableReminders, reminderHours, defaultEstimatedMinutes, browserNotifications } = req.body;
+    const updates = {};
+
+    if (theme === "light" || theme === "dark") updates.theme = theme;
+    if (enableReminders !== undefined) updates.enableReminders = Boolean(enableReminders);
+    if (reminderHours !== undefined) updates.reminderHours = Math.max(1, Number(reminderHours) || 48);
+    if (defaultEstimatedMinutes !== undefined) {
+      updates.defaultEstimatedMinutes = Math.max(5, Number(defaultEstimatedMinutes) || 60);
+    }
+    if (browserNotifications !== undefined) updates.browserNotifications = Boolean(browserNotifications);
+
+    await user.update(updates);
+    return res.status(200).json({ message: "Settings updated", data: sanitizeUser(user) });
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
 };
+
 exports.updateProfile = async (req, res) => {
   try {
     const user = await User.findByPk(req.user.id);
     if (!user) return res.status(404).json({ error: "User not found." });
 
-    const { name, username, email, currentPassword, newPassword } = req.body;
+    const { name, username, email, course, yearLevel, currentPassword, newPassword } = req.body;
 
     if (!username || !email) {
       return res.status(400).json({ error: "Username and email are required." });
@@ -64,6 +98,8 @@ exports.updateProfile = async (req, res) => {
       name: (name || "").trim(),
       username: username.trim(),
       email: email.trim(),
+      ...(course !== undefined ? { course: String(course).trim() } : {}),
+      ...(yearLevel !== undefined ? { yearLevel: String(yearLevel).trim() } : {}),
     };
 
     if (newPassword) {
@@ -84,13 +120,7 @@ exports.updateProfile = async (req, res) => {
 
     return res.status(200).json({
       message: "Profile updated successfully.",
-      user: {
-        id: user.id,
-        name: user.name,
-        username: user.username,
-        email: user.email,
-        theme: user.theme,
-      },
+      user: sanitizeUser(user),
     });
   } catch (err) {
     return res.status(400).json({ error: err.errors?.[0]?.message || err.message });

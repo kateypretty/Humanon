@@ -9,6 +9,7 @@ const Task = sequelize.define("Task", {
   status: { type: DataTypes.STRING(20), defaultValue: "PENDING" }, // PENDING, IN_PROGRESS, COMPLETED
   dueDate: { type: DataTypes.DATE, allowNull: false },
   estimatedMinutes: { type: DataTypes.INTEGER, defaultValue: 60 },
+  subtasks: { type: DataTypes.JSONB, defaultValue: [] }, // [{ id, title, done }]
 });
 
 module.exports = Task;

@@ -8,44 +8,102 @@
   <script>tailwind.config = { darkMode: "class" };</script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+  <link rel="stylesheet" href="/css/neumorphism.css" />
 </head>
 <body>
   <div id="app-shell">
-    <div class="mx-auto max-w-6xl rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-      <div id="calendar"></div>
+    <div class="mx-auto max-w-6xl space-y-4">
+      <div class="neu-card p-5 sm:p-6">
+        <div id="calendar"></div>
+      </div>
     </div>
   </div>
 
   <script type="module">
     import { apiRequest } from "/js/api.js";
+    import { escapeHtml, isTaskOverdue } from "/js/dom.js";
     import { initLayout } from "/js/layout.js";
 
     let calendarInstance;
 
     async function renderCalendar() {
       const { data: tasks = [] } = await apiRequest("/tasks");
-      const events = tasks.map((t) => ({
-        title: `${t.title} (${t.status})`,
-        start: t.dueDate,
-        backgroundColor: t.Subject?.color || "#4f46e5",
-        borderColor: t.Subject?.color || "#4f46e5",
-      }));
+      const taskMap = new Map(tasks.map((t) => [String(t.id), t]));
+
+      const events = tasks.map((t) => {
+        const isDone = t.status === "COMPLETED";
+        const overdue = isTaskOverdue(t);
+        const color = isDone ? "#10b981" : overdue ? "#e11d48" : (t.Subject?.color || "#111318");
+        const dueTime = new Date(t.dueDate).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        return {
+          id: String(t.id),
+          title: t.title,
+          start: t.dueDate,
+          backgroundColor: color,
+          borderColor: color,
+          textColor: "#ffffff",
+          extendedProps: {
+            dueTime,
+            statusLabel: isDone ? "DONE" : overdue ? "OVERDUE" : t.status,
+            subjectName: t.Subject?.name || "",
+          },
+        };
+      });
 
       const el = document.getElementById("calendar");
       if (calendarInstance) calendarInstance.destroy();
       calendarInstance = new FullCalendar.Calendar(el, {
         initialView: "dayGridMonth",
+        height: "auto",
+        displayEventTime: false,
+        eventDisplay: "block",
         headerToolbar: {
           left: "prev,next today",
           center: "title",
           right: "dayGridMonth,timeGridWeek,listWeek",
+        },
+        buttonText: {
+          today: "Today",
+          month: "Month",
+          week: "Week",
+          list: "List",
+        },
+        eventContent: (arg) => {
+          const { dueTime, statusLabel, subjectName } = arg.event.extendedProps;
+          if (arg.view.type === "listWeek") {
+            return {
+              html: `
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="font-bold text-sm">${escapeHtml(arg.event.title)}</span>
+                    ${subjectName ? `<span class="ml-2 text-xs opacity-70">• ${escapeHtml(subjectName)}</span>` : ""}
+                  </div>
+                  <span class="neu-pill px-2.5 py-0.5 text-[10px] font-bold">${escapeHtml(dueTime)} • ${escapeHtml(statusLabel)}</span>
+                </div>`,
+            };
+          }
+          return {
+            html: `
+              <div class="px-2 py-1.5 leading-snug text-white">
+                <div class="text-[11px] font-bold break-words">${escapeHtml(arg.event.title)}</div>
+                <div class="mt-0.5 text-[10px] opacity-90">${escapeHtml(dueTime)} • ${escapeHtml(statusLabel)}</div>
+              </div>`,
+          };
+        },
+        eventClick: (info) => {
+          const task = taskMap.get(info.event.id);
+          if (task && window.openTaskModal) window.openTaskModal(task);
         },
         events,
       });
       calendarInstance.render();
     }
 
-    initLayout({ title: "Calendar", onTaskCreated: renderCalendar });
+    await initLayout({
+      title: "Calendar",
+      subtitle: "Click any task event to view details or edit",
+      onTaskSaved: renderCalendar,
+    });
     renderCalendar();
   </script>
 </body>
