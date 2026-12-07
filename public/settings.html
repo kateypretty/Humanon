@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>try{if((localStorage.getItem("humanon_theme")||"light")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Settings — Humanon</title>
@@ -23,30 +24,32 @@
           </select>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label class="mb-1.5 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Reminder Lead Time</label>
-            <select name="reminderHours" id="settings-hours" class="neu-input w-full px-3.5 py-2.5 text-sm">
-              <option value="24">24 Hours Before</option>
-              <option value="48">48 Hours Before</option>
-              <option value="168">7 Days Before</option>
-            </select>
+        <div id="student-task-settings" class="space-y-5">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="mb-1.5 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Reminder Lead Time</label>
+              <select name="reminderHours" id="settings-hours" class="neu-input w-full px-3.5 py-2.5 text-sm">
+                <option value="24">24 Hours Before</option>
+                <option value="48">48 Hours Before</option>
+                <option value="168">7 Days Before</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-1.5 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Default Study Minutes</label>
+              <input type="number" name="defaultEstimatedMinutes" id="settings-mins" min="5" value="60" class="neu-input w-full px-3.5 py-2.5 text-sm" />
+            </div>
           </div>
-          <div>
-            <label class="mb-1.5 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Default Est. Minutes</label>
-            <input type="number" name="defaultEstimatedMinutes" id="settings-mins" min="5" value="60" class="neu-input w-full px-3.5 py-2.5 text-sm" />
-          </div>
-        </div>
 
-        <div class="neu-inset space-y-3 p-4">
-          <label class="flex cursor-pointer items-center gap-2.5 text-sm">
-            <input type="checkbox" name="enableReminders" id="settings-reminders" class="rounded" />
-            <span>Enable in-app deadline reminders</span>
-          </label>
-          <label class="flex cursor-pointer items-center gap-2.5 text-sm">
-            <input type="checkbox" name="browserNotifications" id="settings-browser-notif" class="rounded" />
-            <span>Enable local browser desktop alerts</span>
-          </label>
+          <div class="neu-inset space-y-3 p-4">
+            <label class="flex cursor-pointer items-center gap-2.5 text-sm">
+              <input type="checkbox" name="enableReminders" id="settings-reminders" class="rounded" />
+              <span>Enable in-app deadline reminders</span>
+            </label>
+            <label class="flex cursor-pointer items-center gap-2.5 text-sm">
+              <input type="checkbox" name="browserNotifications" id="settings-browser-notif" class="rounded" />
+              <span>Enable desktop browser notifications</span>
+            </label>
+          </div>
         </div>
 
         <div class="flex justify-end">
@@ -57,30 +60,49 @@
   </div>
 
   <script type="module">
-    import { apiRequest, getToken, setAuth } from "/js/api.js";
-    import { initLayout, refreshNotificationBadge } from "/js/layout.js";
+    import { apiRequest, getToken, getUser, setAuth } from "/js/api.js";
+    import { finishPageLoad, initLayout, refreshNotificationBadge, syncSidebarThemeUI } from "/js/layout.js";
     import { applyTheme, getSavedTheme } from "/js/theme.js";
     import { showAlert, showToast } from "/js/dom.js";
 
-    await initLayout({ title: "Settings", subtitle: "Customize theme, reminder timing, and task defaults" });
+    const isAdminInitial = getUser().role === "ADMIN";
+    await initLayout({
+      title: isAdminInitial ? "Console Settings" : "Settings",
+      subtitle: isAdminInitial
+        ? "Choose your admin theme preferences"
+        : "Choose your theme, reminder time, and task defaults",
+      waitForData: true,
+      loadingText: "Loading settings...",
+    });
 
     const themeSelect = document.getElementById("settings-theme");
     const remindersCheck = document.getElementById("settings-reminders");
     const hoursSelect = document.getElementById("settings-hours");
     const minsInput = document.getElementById("settings-mins");
     const browserCheck = document.getElementById("settings-browser-notif");
+    const studentSettingsWrap = document.getElementById("student-task-settings");
     const alertEl = document.getElementById("settings-alert");
+    let currentRole = getUser().role || "STUDENT";
 
+    if (studentSettingsWrap) studentSettingsWrap.classList.toggle("hidden", currentRole === "ADMIN");
     themeSelect.value = getSavedTheme();
 
-    apiRequest("/auth/profile").then(({ data }) => {
-      if (!data) return;
-      if (data.theme) themeSelect.value = data.theme;
-      remindersCheck.checked = Boolean(data.enableReminders);
-      hoursSelect.value = String(data.reminderHours || 48);
-      minsInput.value = String(data.defaultEstimatedMinutes || 60);
-      browserCheck.checked = Boolean(data.browserNotifications);
-    });
+    try {
+      const { data } = await apiRequest("/auth/profile");
+      if (data) {
+        currentRole = data.role || "STUDENT";
+        if (studentSettingsWrap) studentSettingsWrap.classList.toggle("hidden", currentRole === "ADMIN");
+        if (data.theme) themeSelect.value = data.theme;
+        remindersCheck.checked = Boolean(data.enableReminders);
+        hoursSelect.value = String(data.reminderHours || 48);
+        minsInput.value = String(data.defaultEstimatedMinutes || 60);
+        browserCheck.checked = Boolean(data.browserNotifications);
+      }
+    } catch (err) {
+      showAlert(alertEl, err.message, "error");
+    } finally {
+      finishPageLoad();
+    }
 
     browserCheck.addEventListener("change", async () => {
       if (browserCheck.checked && "Notification" in window && Notification.permission === "default") {
@@ -95,19 +117,25 @@
     document.getElementById("settings-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
+        const body =
+          currentRole === "ADMIN"
+            ? { theme: themeSelect.value }
+            : {
+                theme: themeSelect.value,
+                enableReminders: remindersCheck.checked,
+                reminderHours: Number(hoursSelect.value),
+                defaultEstimatedMinutes: Number(minsInput.value),
+                browserNotifications: browserCheck.checked,
+              };
+
         const res = await apiRequest("/auth/settings", {
           method: "PUT",
-          body: JSON.stringify({
-            theme: themeSelect.value,
-            enableReminders: remindersCheck.checked,
-            reminderHours: Number(hoursSelect.value),
-            defaultEstimatedMinutes: Number(minsInput.value),
-            browserNotifications: browserCheck.checked,
-          }),
+          body: JSON.stringify(body),
         });
         if (res?.data) setAuth(getToken(), res.data);
-        applyTheme(themeSelect.value);
-        refreshNotificationBadge();
+        const applied = applyTheme(themeSelect.value);
+        syncSidebarThemeUI(applied);
+        if (currentRole !== "ADMIN") refreshNotificationBadge();
         showAlert(alertEl, "Preferences saved!", "success");
         showToast("Settings saved");
       } catch (err) {

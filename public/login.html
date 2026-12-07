@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>try{if((localStorage.getItem("humanon_theme")||"light")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sign In — Humanon</title>
@@ -10,53 +11,62 @@
   <link rel="icon" type="image/png" href="/images/humanon_logo.png" />
   <link rel="stylesheet" href="/css/neumorphism.css" />
 </head>
-<body class="neu-body flex min-h-screen items-center justify-center px-4">
-  <button id="login-theme-btn" type="button" title="Toggle Theme" class="neu-btn fixed top-5 right-5 p-3">
-    <i data-lucide="moon" class="h-4 w-4"></i>
-  </button>
-
-  <div class="neu-card w-full max-w-md p-8">
-    <div class="mb-6 text-center">
-      <img src="/images/humanon_logo.png" alt="Humanon Logo" class="mx-auto mb-3 h-16 w-16 object-contain drop-shadow-md" />
-      <h1 class="text-2xl font-extrabold tracking-tight">Welcome back to Humanon</h1>
-      <p class="mt-1 text-sm text-slate-500">Sign in to manage your subjects, deadlines, and tasks</p>
-    </div>
-
-    <div id="alert-box" class="mb-4 hidden"></div>
-
-    <form id="login-form" class="space-y-4">
-      <div>
-        <label for="username" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Username</label>
-        <input id="username" type="text" name="username" required autocomplete="username" placeholder="Enter your username" class="neu-input w-full px-4 py-3 text-sm" />
-      </div>
-      <div>
-        <label for="password" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Password</label>
-        <div class="relative">
-          <input id="password" type="password" name="password" required autocomplete="current-password" placeholder="Enter your password" class="neu-input w-full px-4 py-3 pr-10 text-sm" />
-          <button id="toggle-password-btn" type="button" aria-label="Toggle password" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400">
-            <i data-lucide="eye" class="h-4 w-4"></i>
-          </button>
-        </div>
-      </div>
-      <button type="submit" class="neu-btn-primary w-full py-3 text-sm font-bold">Sign In</button>
-    </form>
-
-    <p class="mt-6 text-center text-sm text-slate-500">
-      Don't have an account yet? <a href="/register.html" class="font-bold underline">Create one</a>
-    </p>
+<body class="neu-body flex min-h-screen flex-col justify-between px-4 py-6 sm:px-6">
+  <div class="mx-auto flex w-full max-w-md items-center justify-between">
+    <a href="/" class="neu-btn inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold">
+      <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i>
+      <span>Home</span>
+    </a>
+    <button id="auth-theme-btn" type="button" title="Switch Light or Dark Mode" aria-label="Switch Light or Dark Mode"
+      class="neu-btn flex h-10 w-10 items-center justify-center rounded-2xl">
+      <i data-lucide="moon" class="h-4 w-4"></i>
+    </button>
   </div>
 
-  <script type="module">
-    import { applyTheme, toggleTheme } from "/js/theme.js";
-    import "/js/auth.js";
+  <main class="mx-auto my-8 w-full max-w-md">
+    <div class="neu-card p-7 sm:p-8">
+      <div class="mb-6 text-center">
+        <img src="/images/humanon_logo.png" alt="Humanon Logo" class="mx-auto mb-3 h-14 w-14 object-contain drop-shadow-md" />
+        <h1 class="text-2xl font-extrabold tracking-tight">Sign in to Humanon</h1>
+        <p class="mt-1 text-sm text-slate-500">Enter your username or email and password</p>
+      </div>
 
-    if (window.lucide) window.lucide.createIcons();
-    applyTheme();
-    document.getElementById("login-theme-btn")?.addEventListener("click", () => toggleTheme());
-    const passwordInput = document.getElementById("password");
-    document.getElementById("toggle-password-btn")?.addEventListener("click", () => {
-      if (passwordInput) passwordInput.type = passwordInput.type === "password" ? "text" : "password";
-    });
-  </script>
+      <div id="alert-box" class="mb-4 hidden"></div>
+
+      <form id="login-form" class="space-y-4" novalidate>
+        <div>
+          <label for="identifier" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Username or Email</label>
+          <input id="identifier" type="text" name="identifier" required autocomplete="username" placeholder="Enter your username or email"
+            class="neu-input w-full px-4 py-3 text-sm" />
+        </div>
+
+        <div>
+          <label for="password" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Password</label>
+          <div class="relative">
+            <input id="password" type="password" name="password" required minlength="6" autocomplete="current-password" placeholder="Enter your password"
+              class="neu-input w-full px-4 py-3 pr-11 text-sm" />
+            <button type="button" data-toggle-pass="password" aria-label="Show or hide password"
+              class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600">
+              <i data-lucide="eye" class="h-4 w-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <button id="login-submit-btn" type="submit" class="neu-btn-primary flex w-full items-center justify-center gap-2 py-3 text-sm font-bold">
+          <span>Sign In</span>
+        </button>
+      </form>
+
+      <p class="mt-6 text-center text-sm text-slate-500">
+        Don't have an account yet? <a href="/register.html" class="font-bold underline">Create one</a>
+      </p>
+    </div>
+  </main>
+
+  <footer class="text-center text-[11px] text-slate-500">
+    Humanon • Simple Study & Task Planner
+  </footer>
+
+  <script type="module" src="/js/auth.js"></script>
 </body>
 </html>

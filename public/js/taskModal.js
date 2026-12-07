@@ -1,37 +1,82 @@
-import { apiRequest, getUser } from "./api.js";
-import { escapeHtml, showToast, toDateTimeLocalValue } from "./dom.js";
+import { apiRequest } from "./api.js";
+import { escapeHtml, formatDuration, showToast } from "./dom.js";
+
+const PRIORITIES = [
+  { value: 1, label: "Low", dot: "bg-emerald-500" },
+  { value: 2, label: "Medium", dot: "bg-amber-500" },
+  { value: 3, label: "High", dot: "bg-rose-500" },
+];
+
+const STATUSES = [
+  { value: "PENDING", label: "To Do" },
+  { value: "IN_PROGRESS", label: "In Progress" },
+  { value: "COMPLETED", label: "Done" },
+];
+
+const QUICK_DURATIONS = [
+  { mins: 15, label: "15m" },
+  { mins: 30, label: "30m" },
+  { mins: 60, label: "1h" },
+  { mins: 120, label: "2h" },
+  { mins: 180, label: "3h" },
+];
+
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+function toLocalDateStr(d) {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
 
 export function initTaskModal({ onSaved } = {}) {
+  const hourOptions =
+    `<option value="">0</option>` +
+    Array.from({ length: 12 }, (_, i) => i + 1)
+      .map((h) => `<option value="${h}">${pad2(h)}</option>`)
+      .join("");
+  const minuteOptions = Array.from({ length: 60 }, (_, i) => i)
+    .map((m) => `<option value="${pad2(m)}">${pad2(m)}</option>`)
+    .join("");
+
   const host = document.createElement("div");
   host.innerHTML = `
-    <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
-      <div class="neu-modal-panel max-h-[90vh] w-full max-w-xl overflow-y-auto p-6">
-        <div class="mb-4 flex items-center justify-between">
-          <h2 id="task-modal-heading" class="text-lg font-bold">Create New Task</h2>
-          <button id="close-task-modal" type="button" class="neu-btn rounded-lg p-1.5" aria-label="Close modal">
+    <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs">
+      <div class="neu-modal-panel max-h-[90vh] w-full max-w-xl overflow-y-auto p-6 sm:p-7">
+        <div class="mb-5 flex items-center justify-between border-b border-slate-300/20 pb-4">
+          <div>
+            <h2 id="task-modal-heading" class="text-lg font-extrabold tracking-tight">Add New Task</h2>
+            <p class="mt-0.5 text-xs text-slate-500">Enter what you need to finish and how long it will take</p>
+          </div>
+          <button id="close-task-modal" type="button" class="neu-btn flex h-9 w-9 items-center justify-center rounded-xl" aria-label="Close modal">
             <i data-lucide="x" class="h-4 w-4"></i>
           </button>
         </div>
 
-        <form id="modal-task-form" class="space-y-4">
+        <div id="modal-task-error" class="mb-4 hidden rounded-xl bg-rose-500/15 px-3.5 py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400"></div>
+
+        <form id="modal-task-form" class="space-y-4" novalidate>
           <input type="hidden" name="taskId" id="modal-task-id" />
+          <input type="hidden" name="priority" id="modal-task-priority" value="2" />
+          <input type="hidden" name="status" id="modal-task-status" value="PENDING" />
+          <input type="hidden" id="modal-task-ampm" value="PM" />
 
           <div>
-            <label class="mb-1 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Task Title</label>
-            <input type="text" name="title" id="modal-task-title" required placeholder="e.g., AP 6 REST API Documentation"
-              class="neu-input w-full px-3.5 py-2 text-sm" />
+            <label for="modal-task-title" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Task Title</label>
+            <input type="text" name="title" id="modal-task-title" required minlength="2" maxlength="200"
+              placeholder="e.g., Chapter 4 Reflection Paper" class="neu-input w-full px-4 py-2.5 text-sm" />
           </div>
 
-          <div class="grid gap-3 sm:grid-cols-2">
+          <div class="grid gap-3.5 sm:grid-cols-2">
             <div>
-              <label class="mb-1 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Subject</label>
-              <select name="subjectId" id="modal-subject-select" class="neu-input w-full px-3 py-2 text-sm">
+              <label for="modal-subject-select" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Subject</label>
+              <select name="subjectId" id="modal-subject-select" class="neu-input w-full px-3.5 py-2.5 text-sm">
                 <option value="">No Subject</option>
               </select>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Task Type</label>
-              <select name="taskType" id="modal-task-type" class="neu-input w-full px-3 py-2 text-sm">
+              <label for="modal-task-type" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Category</label>
+              <select name="taskType" id="modal-task-type" class="neu-input w-full px-3.5 py-2.5 text-sm">
                 <option value="ASSIGNMENT">Assignment</option>
                 <option value="QUIZ">Quiz</option>
                 <option value="EXAM">Exam</option>
@@ -40,54 +85,108 @@ export function initTaskModal({ onSaved } = {}) {
             </div>
           </div>
 
-          <div class="grid gap-3 sm:grid-cols-3">
+          <div class="neu-inset space-y-3 p-3.5">
             <div>
-              <label class="mb-1 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Priority</label>
-              <select name="priority" id="modal-task-priority" class="neu-input w-full px-3 py-2 text-sm">
-                <option value="1">Low Priority</option>
-                <option value="2" selected>Medium Priority</option>
-                <option value="3">High Priority</option>
-              </select>
+              <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Priority</label>
+              <div id="modal-priority-pills" class="grid grid-cols-3 gap-2">
+                ${PRIORITIES.map(
+                  (p) => `
+                  <button type="button" data-prio-val="${p.value}" class="neu-pill flex items-center justify-center gap-1.5 py-2 text-xs font-bold">
+                    <span class="h-2 w-2 rounded-full ${p.dot}"></span>
+                    <span>${p.label}</span>
+                  </button>`
+                ).join("")}
+              </div>
             </div>
+
             <div>
-              <label class="mb-1 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Status</label>
-              <select name="status" id="modal-task-status" class="neu-input w-full px-3 py-2 text-sm">
-                <option value="PENDING">Pending</option>
-                <option value="IN_PROGRESS">In Progress</option>
-                <option value="COMPLETED">Completed</option>
-              </select>
+              <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Status</label>
+              <div id="modal-status-pills" class="grid grid-cols-3 gap-2">
+                ${STATUSES.map(
+                  (s) => `<button type="button" data-status-val="${s.value}" class="neu-pill py-2 text-xs font-bold">${s.label}</button>`
+                ).join("")}
+              </div>
             </div>
+          </div>
+
+          <!-- 12-Hour Due Date & Time -->
+          <div class="neu-inset space-y-3 p-3.5">
             <div>
-              <label class="mb-1 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Est. Mins</label>
-              <input type="number" name="estimatedMinutes" id="modal-task-mins" value="60" min="5"
-                class="neu-input w-full px-3 py-2 text-sm" />
+              <label for="modal-task-due-date" class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Due Date</label>
+              <input type="date" id="modal-task-due-date" required class="neu-input w-full px-3.5 py-2 text-sm font-semibold" />
+            </div>
+
+            <div>
+              <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Due Time (12-Hour)</label>
+              <div class="grid grid-cols-4 gap-2">
+                <div>
+                  <label for="modal-task-due-hour" class="mb-1 block text-[10px] font-semibold text-slate-500">Hour</label>
+                  <select id="modal-task-due-hour" aria-label="Due hour" class="neu-input w-full px-3 py-2 text-sm font-bold">
+                    ${hourOptions}
+                  </select>
+                </div>
+                <div>
+                  <label for="modal-task-due-min" class="mb-1 block text-[10px] font-semibold text-slate-500">Minute</label>
+                  <select id="modal-task-due-min" aria-label="Due minute" class="neu-input w-full px-3 py-2 text-sm font-bold">
+                    ${minuteOptions}
+                  </select>
+                </div>
+                <div class="col-span-2">
+                  <span class="mb-1 block text-[10px] font-semibold text-slate-500">Period</span>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" data-ampm="AM" class="neu-pill py-2 text-xs font-bold">AM</button>
+                    <button type="button" data-ampm="PM" class="neu-pill active py-2 text-xs font-bold">PM</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Estimated Study Time supporting Hours + Minutes -->
+          <div class="neu-inset space-y-2.5 p-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Estimated Study Time</label>
+              <span id="modal-duration-preview" class="neu-pill px-2.5 py-0.5 text-[11px] font-extrabold">Total: 1h</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="modal-task-hours" class="mb-1 block text-[11px] font-semibold text-slate-500">Hours (0–24)</label>
+                <input type="number" id="modal-task-hours" min="0" max="24" value="1" class="neu-input w-full px-3.5 py-2 text-sm font-bold" />
+              </div>
+              <div>
+                <label for="modal-task-minutes" class="mb-1 block text-[11px] font-semibold text-slate-500">Minutes (0–59)</label>
+                <input type="number" id="modal-task-minutes" min="0" max="59" value="0" class="neu-input w-full px-3.5 py-2 text-sm font-bold" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+              <span class="mr-1 text-[11px] font-semibold text-slate-500">Quick pick:</span>
+              ${QUICK_DURATIONS.map(
+                (q) => `<button type="button" data-quick-mins="${q.mins}" class="neu-pill px-2.5 py-1 text-[11px] font-bold">${q.label}</button>`
+              ).join("")}
             </div>
           </div>
 
           <div>
-            <label class="mb-1 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Due Date & Time</label>
-            <input type="datetime-local" name="dueDate" id="modal-task-due" required class="neu-input w-full px-3 py-2 text-sm" />
-          </div>
-
-          <div>
-            <label class="mb-1 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Description / Notes</label>
-            <textarea name="description" id="modal-task-desc" rows="2" placeholder="Optional notes or instructions..."
+            <label for="modal-task-desc" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Notes <span class="font-normal opacity-70">(Optional)</span></label>
+            <textarea name="description" id="modal-task-desc" rows="2" placeholder="Add helpful reminders or instructions..."
               class="neu-input w-full px-3.5 py-2 text-sm"></textarea>
           </div>
 
           <div>
-            <label class="mb-1 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Subtasks / Checklist</label>
+            <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Steps / Checklist <span class="font-normal opacity-70">(Optional)</span></label>
             <div class="flex gap-2">
-              <input type="text" id="modal-subtask-input" placeholder="Add a step (e.g., Draft outline)"
-                class="neu-input flex-1 px-3 py-1.5 text-sm" />
-              <button type="button" id="modal-add-subtask-btn" class="neu-btn px-3 py-1.5 text-xs font-semibold">Add Step</button>
+              <input type="text" id="modal-subtask-input" placeholder="e.g., Read Chapter 3 first"
+                class="neu-input flex-1 px-3.5 py-2 text-sm" />
+              <button type="button" id="modal-add-subtask-btn" class="neu-btn px-3.5 py-2 text-xs font-bold">Add Step</button>
             </div>
             <div id="modal-subtask-list" class="mt-2 space-y-1.5"></div>
           </div>
 
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" id="cancel-task-modal" class="neu-btn px-4 py-2 text-sm font-medium">Cancel</button>
-            <button type="submit" id="modal-save-btn" class="neu-btn-primary px-4 py-2 text-sm font-semibold">Save Task</button>
+          <div class="flex justify-end gap-2.5 pt-2">
+            <button type="button" id="cancel-task-modal" class="neu-btn px-4 py-2.5 text-sm font-medium">Cancel</button>
+            <button type="submit" id="modal-save-btn" class="neu-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold">Save Task</button>
           </div>
         </form>
       </div>
@@ -96,9 +195,130 @@ export function initTaskModal({ onSaved } = {}) {
   document.body.appendChild(host.firstElementChild);
 
   const modal = document.getElementById("task-modal");
+  const errorEl = document.getElementById("modal-task-error");
+  const saveBtn = document.getElementById("modal-save-btn");
+  const prioInput = document.getElementById("modal-task-priority");
+  const statusInput = document.getElementById("modal-task-status");
+  const dueDateInput = document.getElementById("modal-task-due-date");
+  const dueHourSelect = document.getElementById("modal-task-due-hour");
+  const dueMinSelect = document.getElementById("modal-task-due-min");
+  const ampmInput = document.getElementById("modal-task-ampm");
+  const hoursInput = document.getElementById("modal-task-hours");
+  const minutesInput = document.getElementById("modal-task-minutes");
+  const durationPreview = document.getElementById("modal-duration-preview");
   const subtaskListEl = document.getElementById("modal-subtask-list");
   const subtaskInputEl = document.getElementById("modal-subtask-input");
   let modalSubtasks = [];
+  let isSubmitting = false;
+
+  const showModalError = (msg) => {
+    if (!errorEl) return;
+    if (!msg) {
+      errorEl.classList.add("hidden");
+      errorEl.textContent = "";
+    } else {
+      errorEl.textContent = msg;
+      errorEl.classList.remove("hidden");
+    }
+  };
+
+  const syncAmPmPills = () => {
+    const val = ampmInput?.value || "PM";
+    document.querySelectorAll("[data-ampm]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.ampm === val);
+    });
+  };
+
+  document.querySelectorAll("[data-ampm]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (ampmInput) ampmInput.value = btn.dataset.ampm;
+      syncAmPmPills();
+    });
+  });
+
+  const setDueInputs = (isoOrDate) => {
+    if (!isoOrDate) {
+      if (dueDateInput) dueDateInput.value = toLocalDateStr(new Date());
+      if (dueHourSelect) dueHourSelect.value = "";
+      if (dueMinSelect) dueMinSelect.value = "00";
+      if (ampmInput) ampmInput.value = "PM";
+      syncAmPmPills();
+      return;
+    }
+    const d = new Date(isoOrDate);
+    const valid = !Number.isNaN(d.getTime()) ? d : new Date();
+    if (dueDateInput) dueDateInput.value = toLocalDateStr(valid);
+    const h24 = valid.getHours();
+    const ampm = h24 >= 12 ? "PM" : "AM";
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    if (dueHourSelect) dueHourSelect.value = String(h12);
+    if (dueMinSelect) dueMinSelect.value = pad2(valid.getMinutes());
+    if (ampmInput) ampmInput.value = ampm;
+    syncAmPmPills();
+  };
+
+  const getDueDateLocalString = () => {
+    const datePart = dueDateInput?.value || "";
+    const hourRaw = dueHourSelect?.value || "";
+    if (!datePart || !hourRaw) return "";
+    const h12 = Number(hourRaw);
+    const min = Number(dueMinSelect?.value || 0);
+    const ampm = ampmInput?.value || "PM";
+    let h24 = h12 % 12;
+    if (ampm === "PM") h24 += 12;
+    return `${datePart}T${pad2(h24)}:${pad2(min)}`;
+  };
+
+  const getTotalMinutes = () => {
+    const h = Math.max(0, Number(hoursInput?.value || 0));
+    const m = Math.max(0, Number(minutesInput?.value || 0));
+    return Math.round(h * 60 + m);
+  };
+
+  const setDurationFromMinutes = (totalMins) => {
+    const safe = Math.min(1440, Math.max(5, Math.round(Number(totalMins) || 60)));
+    if (hoursInput) hoursInput.value = String(Math.floor(safe / 60));
+    if (minutesInput) minutesInput.value = String(safe % 60);
+    updateDurationPreview();
+  };
+
+  const updateDurationPreview = () => {
+    const total = getTotalMinutes();
+    if (durationPreview) {
+      durationPreview.textContent = total > 0 ? `Total: ${formatDuration(total)}` : "Total: 0m";
+    }
+    document.querySelectorAll("[data-quick-mins]").forEach((btn) => {
+      btn.classList.toggle("active", Number(btn.dataset.quickMins) === total);
+    });
+  };
+
+  hoursInput?.addEventListener("input", updateDurationPreview);
+  minutesInput?.addEventListener("input", updateDurationPreview);
+
+  const syncPills = () => {
+    const pVal = String(prioInput.value || "2");
+    document.querySelectorAll("[data-prio-val]").forEach((b) => b.classList.toggle("active", b.dataset.prioVal === pVal));
+    const sVal = String(statusInput.value || "PENDING");
+    document.querySelectorAll("[data-status-val]").forEach((b) => b.classList.toggle("active", b.dataset.statusVal === sVal));
+  };
+
+  document.getElementById("modal-priority-pills")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-prio-val]");
+    if (!btn) return;
+    prioInput.value = btn.dataset.prioVal;
+    syncPills();
+  });
+
+  document.getElementById("modal-status-pills")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-status-val]");
+    if (!btn) return;
+    statusInput.value = btn.dataset.statusVal;
+    syncPills();
+  });
+
+  document.querySelectorAll("[data-quick-mins]").forEach((btn) => {
+    btn.addEventListener("click", () => setDurationFromMinutes(Number(btn.dataset.quickMins)));
+  });
 
   const renderSubtasks = () => {
     subtaskListEl.innerHTML = modalSubtasks
@@ -145,7 +365,14 @@ export function initTaskModal({ onSaved } = {}) {
     }
   });
 
-  const openTaskModal = async (task = null) => {
+  const closeModal = () => {
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+    showModalError("");
+  };
+
+  const openTaskModal = async (task = null, defaultDate = null) => {
+    showModalError("");
     modal.classList.remove("hidden");
     modal.classList.add("flex");
 
@@ -160,16 +387,24 @@ export function initTaskModal({ onSaved } = {}) {
     }
 
     const isEdit = Boolean(task?.id);
-    document.getElementById("task-modal-heading").textContent = isEdit ? "Edit Task" : "Create New Task";
-    document.getElementById("modal-save-btn").textContent = isEdit ? "Update Task" : "Save Task";
+    document.getElementById("task-modal-heading").textContent = isEdit ? "Edit Task" : "Add New Task";
+    saveBtn.textContent = isEdit ? "Update Task" : "Save Task";
+    saveBtn.disabled = false;
     document.getElementById("modal-task-id").value = isEdit ? task.id : "";
     document.getElementById("modal-task-title").value = task?.title || "";
     select.value = task?.subjectId || "";
     document.getElementById("modal-task-type").value = task?.taskType || "ASSIGNMENT";
-    document.getElementById("modal-task-priority").value = String(task?.priority || 2);
-    document.getElementById("modal-task-status").value = task?.status || "PENDING";
-    document.getElementById("modal-task-mins").value = task?.estimatedMinutes || Number(getUser().defaultEstimatedMinutes) || 60;
-    document.getElementById("modal-task-due").value = toDateTimeLocalValue(task?.dueDate);
+    prioInput.value = String(task?.priority || 2);
+    statusInput.value = task?.status || "PENDING";
+    syncPills();
+    setDurationFromMinutes(task?.estimatedMinutes || 60);
+
+    if (dueDateInput) {
+      if (!isEdit) dueDateInput.min = toLocalDateStr(new Date());
+      else dueDateInput.removeAttribute("min");
+    }
+    setDueInputs(task?.dueDate || defaultDate);
+
     document.getElementById("modal-task-desc").value = task?.description || "";
     modalSubtasks = Array.isArray(task?.subtasks) ? task.subtasks.map((s) => ({ ...s })) : [];
     renderSubtasks();
@@ -177,43 +412,83 @@ export function initTaskModal({ onSaved } = {}) {
 
   window.openTaskModal = openTaskModal;
 
-  const closeModal = () => {
-    modal.classList.add("hidden");
-    modal.classList.remove("flex");
-  };
-
-  document.getElementById("open-new-task-modal")?.addEventListener("click", () => openTaskModal(null));
   document.getElementById("close-task-modal")?.addEventListener("click", closeModal);
   document.getElementById("cancel-task-modal")?.addEventListener("click", closeModal);
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !modal.classList.contains("hidden")) closeModal();
+  });
 
   document.getElementById("modal-task-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    showModalError("");
+
     const fd = new FormData(e.target);
     const taskId = fd.get("taskId");
+    const cleanTitle = String(fd.get("title") || "").trim();
+    const dueVal = getDueDateLocalString();
+    const statusVal = String(fd.get("status") || "PENDING");
+    const minsVal = getTotalMinutes();
+
+    if (cleanTitle.length < 2) {
+      showModalError("Please enter a task title (at least 2 characters).");
+      return;
+    }
+    if (!dueHourSelect?.value) {
+      showModalError("Please select a due hour (1–12).");
+      return;
+    }
+    const dueParsed = new Date(dueVal);
+    if (!dueVal || Number.isNaN(dueParsed.getTime())) {
+      showModalError("Please choose a valid due date and time.");
+      return;
+    }
+    if (!taskId && statusVal !== "COMPLETED" && dueParsed.getTime() < Date.now() - 2 * 60 * 1000) {
+      showModalError("Due date cannot be in the past for a new active task.");
+      return;
+    }
+    if (Number.isNaN(minsVal) || minsVal < 5 || minsVal > 1440) {
+      showModalError("Estimated study time must be between 5 minutes and 24 hours.");
+      return;
+    }
+
+    isSubmitting = true;
+    const prevLabel = saveBtn.textContent;
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving...";
+
     const payload = {
-      title: fd.get("title"),
+      title: cleanTitle,
       subjectId: fd.get("subjectId") || null,
       taskType: fd.get("taskType"),
       priority: Number(fd.get("priority")),
-      status: fd.get("status"),
-      estimatedMinutes: Number(fd.get("estimatedMinutes")),
-      dueDate: fd.get("dueDate"),
-      description: fd.get("description"),
+      status: statusVal,
+      estimatedMinutes: minsVal,
+      dueDate: dueParsed.toISOString(),
+      recurrence: "NONE",
+      description: String(fd.get("description") || "").trim(),
       subtasks: modalSubtasks,
     };
 
     try {
-      await apiRequest(taskId ? `/tasks/${taskId}` : "/tasks", {
+      const res = await apiRequest(taskId ? `/tasks/${taskId}` : "/tasks", {
         method: taskId ? "PUT" : "POST",
         body: JSON.stringify(payload),
       });
       e.target.reset();
       modalSubtasks = [];
       closeModal();
-      showToast(taskId ? "Task updated!" : "Task created!");
+      showToast(taskId ? "Task updated!" : "Task saved!");
       if (typeof onSaved === "function") onSaved();
     } catch (err) {
-      showToast(err.message, "error");
+      showModalError(err.message);
+    } finally {
+      isSubmitting = false;
+      saveBtn.disabled = false;
+      saveBtn.textContent = prevLabel;
     }
   });
 }

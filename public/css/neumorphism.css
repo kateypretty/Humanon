@@ -2,6 +2,7 @@
 
 /* Humanon Monochrome Neumorphism Design System (Light: White/Black | Dark: Black/White) */
 :root {
+  color-scheme: light;
   --neu-bg: #eef0f4;
   --neu-surface: #eef0f4;
   --neu-shadow-dark: #cfd4de;
@@ -17,6 +18,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --neu-bg: #121419;
   --neu-surface: #121419;
   --neu-shadow-dark: #07080b;
@@ -433,4 +435,71 @@ body.neu-body {
 .fc .fc-list-empty {
   background-color: transparent !important;
   color: var(--neu-muted);
+}
+.collapsed-only-dot { display: none; }
+@media (min-width: 1024px) { body.sidebar-collapsed #sidebar .collapsed-only-dot:not(.hidden) { display: block; } }
+
+/* Pre-paint zero-flicker & visible Dark Mode Date/DateTime Picker indicators */
+html, body {
+  background-color: var(--neu-bg);
+  color: var(--neu-text);
+}
+body:not(.app-ready) #app-shell {
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes neu-spin {
+  to { transform: rotate(360deg); }
+}
+.neu-hidden {
+  display: none !important;
+}
+.neu-boot-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: rgba(15, 17, 21, 0.45);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+.neu-boot-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-width: 172px;
+  padding: 1.5rem 2.25rem;
+  border-radius: 1.5rem;
+  background-color: var(--neu-surface);
+  color: var(--neu-text);
+  border: 1px solid var(--neu-border);
+  box-shadow: 14px 14px 30px var(--neu-shadow-dark), -12px -12px 26px var(--neu-shadow-light);
+}
+.neu-boot-spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 3px solid var(--neu-divider);
+  border-top-color: var(--neu-accent);
+  animation: neu-spin 0.75s linear infinite;
+}
+.neu-boot-text {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.dark input[type="date"]::-webkit-calendar-picker-indicator,
+.dark input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(1) brightness(1.15);
+  opacity: 0.9;
+  cursor: pointer;
+}
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
 }

@@ -1,15 +1,56 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { Op } = require("sequelize");
 const { User } = require("../models");
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const USERNAME_RE = /^[a-zA-Z0-9._]{3,30}$/;
+const NAME_RE = /^[a-zA-ZÀ-ÿ\s'.-]{2,60}$/;
+const IMAGE_DATA_URL_RE = /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i;
+
+function buildFullName(firstName, middleName, lastName) {
+  return [firstName, middleName, lastName].filter(Boolean).join(" ").trim().slice(0, 180);
+}
+
+function validateBirthDate(dobStr) {
+  if (!dobStr) return { error: "Date of birth is required." };
+  const parsed = new Date(`${dobStr}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return { error: "Please enter a valid date of birth." };
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (parsed > today) return { error: "Date of birth cannot be in the future." };
+
+  let age = today.getFullYear() - parsed.getFullYear();
+  const mDiff = today.getMonth() - parsed.getMonth();
+  if (mDiff < 0 || (mDiff === 0 && today.getDate() < parsed.getDate())) age -= 1;
+
+  if (age < 13) return { error: "You must be at least 13 years old to create an account." };
+  if (age > 120) return { error: "Please enter a valid date of birth." };
+  return { value: dobStr };
+}
+
+function validatePasswordStrength(password) {
+  if (password.length < 8) return "Password must be at least 8 characters.";
+  if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
+    return "Password must include at least 1 letter and 1 number.";
+  }
+  return null;
+}
 
 function sanitizeUser(user) {
   return {
     id: user.id,
     name: user.name,
+    firstName: user.firstName || "",
+    middleName: user.middleName || "",
+    lastName: user.lastName || "",
+    dateOfBirth: user.dateOfBirth || null,
+    profilePicture: user.profilePicture || "",
     username: user.username,
     email: user.email,
-    course: user.course,
-    yearLevel: user.yearLevel,
+    role: user.role || "STUDENT",
+    isActive: user.isActive !== false,
     theme: user.theme,
     enableReminders: user.enableReminders,
     reminderHours: user.reminderHours,
@@ -18,19 +59,68 @@ function sanitizeUser(user) {
   };
 }
 
+function signToken(user) {
+  return jwt.sign(
+    { id: user.id, username: user.username, role: user.role || "STUDENT" },
+    process.env.JWT_SECRET,
+    { expiresIn: "7d" }
+  );
+}
+
 exports.register = async (req, res) => {
   try {
-    const { username, email, password, course, yearLevel } = req.body;
-    if (!username || !email || !password) {
-      return res.status(400).json({ error: "Username, email, and password are required." });
+    const firstName = String(req.body.firstName || "").trim();
+    const middleName = String(req.body.middleName || "").trim();
+    const lastName = String(req.body.lastName || "").trim();
+    const dateOfBirth = String(req.body.dateOfBirth || "").trim();
+    const username = String(req.body.username || "").trim();
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const password = String(req.body.password || "");
+
+    if (!NAME_RE.test(firstName)) {
+      return res.status(400).json({ error: "Please enter a valid first name (at least 2 letters)." });
     }
+    if (middleName && !/^[a-zA-ZÀ-ÿ\s'.-]{1,60}$/.test(middleName)) {
+      return res.status(400).json({ error: "Middle name contains invalid characters." });
+    }
+    if (!NAME_RE.test(lastName)) {
+      return res.status(400).json({ error: "Please enter a valid last name (at least 2 letters)." });
+    }
+
+    const dobCheck = validateBirthDate(dateOfBirth);
+    if (dobCheck.error) return res.status(400).json({ error: dobCheck.error });
+
+    if (!USERNAME_RE.test(username)) {
+      return res.status(400).json({ error: "Username must be 3–30 characters (letters, numbers, dots, or underscores)." });
+    }
+    if (!EMAIL_RE.test(email)) {
+      return res.status(400).json({ error: "Please enter a valid email address." });
+    }
+
+    const pwErr = validatePasswordStrength(password);
+    if (pwErr) return res.status(400).json({ error: pwErr });
+
+    const totalUsers = await User.count();
+    const role = totalUsers === 0 ? "ADMIN" : "STUDENT";
+    const fullName = buildFullName(firstName, middleName, lastName);
+
     const passwordHash = await bcrypt.hash(password, 10);
-    const user = await User.create({ username, email, passwordHash, course, yearLevel });
-    const token = jwt.sign({ id: user.id, username: user.username }, process.env.JWT_SECRET, { expiresIn: "7d" });
+    const user = await User.create({
+      name: fullName,
+      firstName,
+      middleName,
+      lastName,
+      dateOfBirth: dobCheck.value,
+      username,
+      email,
+      passwordHash,
+      role,
+      isActive: true,
+    });
 
     return res.status(201).json({
-      message: "Account created",
-      token,
+      message: role === "ADMIN" ? "Admin account created" : "Account created",
+      token: signToken(user),
       user: sanitizeUser(user),
     });
   } catch (err) {
@@ -40,14 +130,27 @@ exports.register = async (req, res) => {
 
 exports.login = async (req, res) => {
   try {
-    const { username, password } = req.body;
-    const user = await User.findOne({ where: { username } });
-    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
-      return res.status(401).json({ error: "Invalid username or password." });
+    const identifier = String(req.body.identifier || req.body.username || "").trim();
+    const password = String(req.body.password || "");
+    if (!identifier || !password) {
+      return res.status(400).json({ error: "Please enter your username/email and password." });
     }
-    const token = jwt.sign({ id: user.id, username: user.username }, process.env.JWT_SECRET, { expiresIn: "7d" });
+
+    const user = await User.findOne({
+      where: {
+        [Op.or]: [{ username: identifier }, { email: identifier.toLowerCase() }],
+      },
+    });
+
+    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+      return res.status(401).json({ error: "Incorrect username, email, or password." });
+    }
+    if (!user.isActive) {
+      return res.status(403).json({ error: "Account is deactivated. Please contact an administrator." });
+    }
+
     return res.status(200).json({
-      token,
+      token: signToken(user),
       user: sanitizeUser(user),
     });
   } catch (err) {
@@ -56,8 +159,13 @@ exports.login = async (req, res) => {
 };
 
 exports.getProfile = async (req, res) => {
-  const user = await User.findByPk(req.user.id, { attributes: { exclude: ["passwordHash"] } });
-  return res.status(200).json({ data: user });
+  try {
+    const user = await User.findByPk(req.user.id);
+    if (!user) return res.status(404).json({ error: "User not found." });
+    return res.status(200).json({ data: sanitizeUser(user) });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
 };
 
 exports.updateSettings = async (req, res) => {
@@ -65,19 +173,12 @@ exports.updateSettings = async (req, res) => {
     const user = await User.findByPk(req.user.id);
     if (!user) return res.status(404).json({ error: "User not found." });
 
-    const { theme, enableReminders, reminderHours, defaultEstimatedMinutes, browserNotifications } = req.body;
+    const { theme } = req.body;
     const updates = {};
-
     if (theme === "light" || theme === "dark") updates.theme = theme;
-    if (enableReminders !== undefined) updates.enableReminders = Boolean(enableReminders);
-    if (reminderHours !== undefined) updates.reminderHours = Math.max(1, Number(reminderHours) || 48);
-    if (defaultEstimatedMinutes !== undefined) {
-      updates.defaultEstimatedMinutes = Math.max(5, Number(defaultEstimatedMinutes) || 60);
-    }
-    if (browserNotifications !== undefined) updates.browserNotifications = Boolean(browserNotifications);
 
     await user.update(updates);
-    return res.status(200).json({ message: "Settings updated", data: sanitizeUser(user) });
+    return res.status(200).json({ message: "Theme updated", data: sanitizeUser(user) });
   } catch (err) {
     return res.status(400).json({ error: err.message });
   }
@@ -88,38 +189,73 @@ exports.updateProfile = async (req, res) => {
     const user = await User.findByPk(req.user.id);
     if (!user) return res.status(404).json({ error: "User not found." });
 
-    const { name, username, email, course, yearLevel, currentPassword, newPassword } = req.body;
+    const firstName = String(req.body.firstName ?? user.firstName ?? "").trim();
+    const middleName = String(req.body.middleName ?? "").trim();
+    const lastName = String(req.body.lastName ?? user.lastName ?? "").trim();
+    const dateOfBirth = req.body.dateOfBirth !== undefined ? String(req.body.dateOfBirth || "").trim() : user.dateOfBirth;
+    const username = String(req.body.username || "").trim();
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const { currentPassword, newPassword, profilePicture } = req.body;
 
-    if (!username || !email) {
-      return res.status(400).json({ error: "Username and email are required." });
+    if (!NAME_RE.test(firstName)) {
+      return res.status(400).json({ error: "Please enter a valid first name (at least 2 letters)." });
+    }
+    if (middleName && !/^[a-zA-ZÀ-ÿ\s'.-]{1,60}$/.test(middleName)) {
+      return res.status(400).json({ error: "Middle name contains invalid characters." });
+    }
+    if (!NAME_RE.test(lastName)) {
+      return res.status(400).json({ error: "Please enter a valid last name (at least 2 letters)." });
+    }
+
+    const dobCheck = validateBirthDate(dateOfBirth);
+    if (dobCheck.error) return res.status(400).json({ error: dobCheck.error });
+
+    if (!USERNAME_RE.test(username)) {
+      return res.status(400).json({ error: "Username must be 3–30 characters (letters, numbers, dots, or underscores)." });
+    }
+    if (!EMAIL_RE.test(email)) {
+      return res.status(400).json({ error: "Please enter a valid email address." });
     }
 
     const updates = {
-      name: (name || "").trim(),
-      username: username.trim(),
-      email: email.trim(),
-      ...(course !== undefined ? { course: String(course).trim() } : {}),
-      ...(yearLevel !== undefined ? { yearLevel: String(yearLevel).trim() } : {}),
+      firstName,
+      middleName,
+      lastName,
+      name: buildFullName(firstName, middleName, lastName),
+      dateOfBirth: dobCheck.value,
+      username,
+      email,
     };
+
+    if (profilePicture !== undefined) {
+      const pic = String(profilePicture || "").trim();
+      if (pic === "") {
+        updates.profilePicture = "";
+      } else if (!IMAGE_DATA_URL_RE.test(pic) || pic.length > 3_200_000) {
+        return res.status(400).json({ error: "Profile photo must be PNG, JPG, or WEBP under 2 MB." });
+      } else {
+        updates.profilePicture = pic;
+      }
+    }
 
     if (newPassword) {
       if (!currentPassword) {
-        return res.status(400).json({ error: "Current password is required to set a new password." });
+        return res.status(400).json({ error: "Enter your current password to set a new password." });
       }
-      const isMatch = await bcrypt.compare(currentPassword, user.passwordHash);
+      const isMatch = await bcrypt.compare(String(currentPassword), user.passwordHash);
       if (!isMatch) {
         return res.status(401).json({ error: "Current password is incorrect." });
       }
-      if (newPassword.length < 6) {
-        return res.status(400).json({ error: "New password must be at least 6 characters." });
-      }
-      updates.passwordHash = await bcrypt.hash(newPassword, 10);
+      const pwErr = validatePasswordStrength(String(newPassword));
+      if (pwErr) return res.status(400).json({ error: pwErr });
+      updates.passwordHash = await bcrypt.hash(String(newPassword), 10);
     }
 
     await user.update(updates);
 
     return res.status(200).json({
-      message: "Profile updated successfully.",
+      message: "Profile updated.",
+      token: signToken(user),
       user: sanitizeUser(user),
     });
   } catch (err) {

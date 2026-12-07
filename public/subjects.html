@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>try{if((localStorage.getItem("humanon_theme")||"light")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Subjects — Humanon</title>
@@ -12,22 +13,143 @@
 <body>
   <div id="app-shell">
     <div class="mx-auto max-w-5xl space-y-6">
-      <div id="subject-alert" class="hidden"></div>
-
-      <form id="subject-form" class="neu-card grid gap-3 p-4 sm:grid-cols-5">
-        <input type="text" name="name" required placeholder="Subject name (e.g., AP 6)" class="neu-input px-3.5 py-2 text-sm sm:col-span-2" />
-        <input type="text" name="code" placeholder="Code (e.g., IT-302)" class="neu-input px-3.5 py-2 text-sm" />
-        <div class="neu-input flex items-center justify-between gap-2 px-3 py-1.5 text-sm">
-          <span class="text-xs text-slate-500 dark:text-slate-400">Color</span>
-          <input type="color" name="color" value="#4f46e5" class="h-7 w-10 cursor-pointer border-0 bg-transparent" />
+      <div class="neu-card flex flex-wrap items-center justify-between gap-4 p-5">
+        <div>
+          <h2 class="text-base font-extrabold tracking-tight">Your Subjects</h2>
+          <p id="subject-summary-text" class="text-xs text-slate-500">Keep your classes, teachers, and schedules organized</p>
         </div>
-        <div class="flex gap-2">
-          <button type="submit" class="neu-btn-primary flex-1 px-4 py-2 text-sm font-semibold">Add Subject</button>
-          <button id="subject-cancel-btn" type="button" class="neu-btn hidden px-3 py-2 text-xs font-semibold">Cancel</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="export-subjects-csv-btn" type="button" class="neu-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold">
+            <i data-lucide="download" class="h-3.5 w-3.5"></i>
+            <span>Export CSV</span>
+          </button>
+          <button id="open-add-subject-btn" type="button" class="neu-btn-primary inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold">
+            <i data-lucide="plus" class="h-4 w-4"></i>
+            <span>Add Subject</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="subject-alert" class="hidden"></div>
+      <div id="subject-list" class="grid gap-4 sm:grid-cols-2"></div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Subject Modal (1 input per row + Multi-Day Class Schedule Builder) -->
+  <div id="subject-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs">
+    <div class="neu-modal-panel max-h-[90vh] w-full max-w-lg overflow-y-auto p-6">
+      <div class="mb-4 flex items-center justify-between border-b border-slate-300/20 pb-3.5">
+        <div>
+          <h2 id="subject-modal-heading" class="text-lg font-extrabold tracking-tight">Add Subject</h2>
+          <p class="mt-0.5 text-xs text-slate-500">Enter your subject details and weekly class schedule</p>
+        </div>
+        <button id="close-subject-modal" type="button" class="neu-btn flex h-9 w-9 items-center justify-center rounded-xl" aria-label="Close modal">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <div id="subject-modal-error" class="mb-4 hidden rounded-xl bg-rose-500/15 px-3.5 py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400"></div>
+
+      <form id="subject-form" class="space-y-3.5" novalidate>
+        <div>
+          <label for="subj-name" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Subject Name</label>
+          <input id="subj-name" type="text" name="name" required minlength="2" maxlength="100"
+            placeholder="e.g., Web Systems" class="neu-input w-full px-3.5 py-2.5 text-sm" />
+        </div>
+
+        <div>
+          <label for="subj-code" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Subject Code <span class="font-normal opacity-70">(Optional)</span></label>
+          <input id="subj-code" type="text" name="code" maxlength="30" placeholder="e.g., IT-302"
+            class="neu-input w-full px-3.5 py-2.5 text-sm" />
+        </div>
+
+        <div>
+          <label for="subj-instructor" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Instructor <span class="font-normal opacity-70">(Optional)</span></label>
+          <input id="subj-instructor" type="text" name="instructor" maxlength="100" placeholder="e.g., Prof. Reyes"
+            class="neu-input w-full px-3.5 py-2.5 text-sm" />
+        </div>
+
+        <div>
+          <label for="subj-semester" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Semester</label>
+          <select id="subj-semester" name="semester" required class="neu-input w-full px-3.5 py-2.5 text-sm font-semibold">
+            <option value="1st Semester">1st Semester</option>
+            <option value="2nd Semester">2nd Semester</option>
+          </select>
+        </div>
+
+        <!-- Multi-day Weekly Class Schedule Builder -->
+        <div class="neu-inset space-y-3 p-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Class Schedule <span class="font-normal opacity-70">(Optional)</span></label>
+            <span class="text-[10px] font-semibold text-slate-500">Add 1 or more days</span>
+          </div>
+
+          <div>
+            <label for="sched-day" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Day</label>
+            <select id="sched-day" class="neu-input w-full px-3 py-2 text-xs font-bold">
+              <option value="Monday">Monday</option>
+              <option value="Tuesday">Tuesday</option>
+              <option value="Wednesday">Wednesday</option>
+              <option value="Thursday">Thursday</option>
+              <option value="Friday">Friday</option>
+              <option value="Saturday">Saturday</option>
+              <option value="Sunday">Sunday</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Class Start</label>
+            <div class="grid grid-cols-3 gap-2">
+              <select id="sched-start-hr" aria-label="Start hour" class="neu-input px-2.5 py-2 text-xs font-bold"></select>
+              <select id="sched-start-min" aria-label="Start minute" class="neu-input px-2.5 py-2 text-xs font-bold"></select>
+              <select id="sched-start-ampm" aria-label="Start AM/PM" class="neu-input px-2.5 py-2 text-xs font-bold">
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Class End</label>
+            <div class="grid grid-cols-3 gap-2">
+              <select id="sched-end-hr" aria-label="End hour" class="neu-input px-2.5 py-2 text-xs font-bold"></select>
+              <select id="sched-end-min" aria-label="End minute" class="neu-input px-2.5 py-2 text-xs font-bold"></select>
+              <select id="sched-end-ampm" aria-label="End AM/PM" class="neu-input px-2.5 py-2 text-xs font-bold">
+                <option value="AM">AM</option>
+                <option value="PM" selected>PM</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="add-schedule-slot-btn" type="button" class="neu-btn inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-bold">
+            <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+            <span>Add Class Schedule</span>
+          </button>
+
+          <div id="schedule-slots-list" class="space-y-1.5"></div>
+        </div>
+
+        <div class="neu-inset space-y-2.5 p-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Tag Color</label>
+            <span id="subj-color-hex" class="neu-pill px-2.5 py-0.5 text-[11px] font-bold uppercase">#4F46E5</span>
+          </div>
+          <div id="subject-color-swatches" class="flex flex-wrap items-center gap-2"></div>
+          <label for="subj-color" class="neu-btn mt-1 flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-bold">
+            <span class="inline-flex items-center gap-1.5">
+              <i data-lucide="palette" class="h-3.5 w-3.5"></i>
+              <span>Pick Any Custom Color</span>
+            </span>
+            <input id="subj-color" type="color" name="color" value="#4f46e5" title="Pick custom color"
+              class="h-6 w-10 cursor-pointer rounded border-0 bg-transparent p-0" />
+          </label>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancel-subject-modal" type="button" class="neu-btn px-4 py-2.5 text-sm font-medium">Cancel</button>
+          <button id="subject-submit-btn" type="submit" class="neu-btn-primary px-5 py-2.5 text-sm font-bold">Save Subject</button>
         </div>
       </form>
-
-      <div id="subject-list" class="grid gap-4 sm:grid-cols-2"></div>
     </div>
   </div>
 
@@ -35,7 +157,13 @@
     import { initLayout } from "/js/layout.js";
     import { initSubjectsPage } from "/js/subjects.js";
 
-    await initLayout({ title: "Subjects", subtitle: "Organize courses and track per-subject progress" });
+    await initLayout({
+      title: "Subjects",
+      subtitle: "Manage your enrolled classes and schedules",
+      waitForData: true,
+      loadingText: "Loading subjects...",
+    });
+
     initSubjectsPage({
       listEl: document.getElementById("subject-list"),
       formEl: document.getElementById("subject-form"),

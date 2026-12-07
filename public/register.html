@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <script>try{if((localStorage.getItem("humanon_theme")||"light")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Create Account — Humanon</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -10,58 +11,130 @@
   <link rel="icon" type="image/png" href="/images/humanon_logo.png" />
   <link rel="stylesheet" href="/css/neumorphism.css" />
 </head>
-<body class="neu-body flex min-h-screen items-center justify-center px-4 py-8">
-  <button id="register-theme-btn" type="button" title="Toggle Theme" class="neu-btn fixed top-5 right-5 p-3">
-    <i data-lucide="moon" class="h-4 w-4"></i>
-  </button>
-
-  <div class="neu-card w-full max-w-md p-8">
-    <div class="mb-6 text-center">
-      <img src="/images/humanon_logo.png" alt="Humanon Logo" class="mx-auto mb-3 h-16 w-16 object-contain drop-shadow-md" />
-      <h1 class="text-2xl font-extrabold tracking-tight">Create your Humanon account</h1>
-      <p class="mt-1 text-sm text-slate-500">Organize subjects, deadlines, and study time</p>
-    </div>
-
-    <div id="alert-box" class="mb-4 hidden"></div>
-
-    <form id="register-form" class="space-y-4">
-      <div>
-        <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Username</label>
-        <input type="text" name="username" required class="neu-input w-full px-4 py-3 text-sm" />
-      </div>
-      <div>
-        <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Email</label>
-        <input type="email" name="email" required class="neu-input w-full px-4 py-3 text-sm" />
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Course</label>
-          <input type="text" name="course" value="BS Information Technology" class="neu-input w-full px-4 py-3 text-sm" />
-        </div>
-        <div>
-          <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Year Level</label>
-          <input type="text" name="yearLevel" value="3rd Year" class="neu-input w-full px-4 py-3 text-sm" />
-        </div>
-      </div>
-      <div>
-        <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Password</label>
-        <input type="password" name="password" required minlength="6" class="neu-input w-full px-4 py-3 text-sm" />
-      </div>
-      <button type="submit" class="neu-btn-primary w-full py-3 text-sm font-bold">Create Account</button>
-    </form>
-
-    <p class="mt-5 text-center text-sm text-slate-500">
-      Already have an account? <a href="/login.html" class="font-bold underline">Sign in</a>
-    </p>
+<body class="neu-body app-ready flex min-h-screen flex-col justify-between px-4 py-6 sm:px-6">
+  <div class="mx-auto flex w-full max-w-md items-center justify-between">
+    <a href="/" class="neu-btn inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold">
+      <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i>
+      <span>Home</span>
+    </a>
+    <button id="auth-theme-btn" type="button" title="Switch Light or Dark Mode" aria-label="Switch Light or Dark Mode"
+      class="neu-btn flex h-10 w-10 items-center justify-center rounded-2xl">
+      <i data-lucide="moon" class="h-4 w-4"></i>
+    </button>
   </div>
 
-  <script type="module">
-    import { applyTheme, toggleTheme } from "/js/theme.js";
-    import "/js/auth.js";
+  <main class="mx-auto my-8 w-full max-w-md">
+    <div class="neu-card p-7 sm:p-8">
+      <div class="mb-5 text-center">
+        <img src="/images/humanon_logo.png" alt="Humanon Logo" class="mx-auto mb-3 h-14 w-14 object-contain drop-shadow-md" />
+        <h1 class="text-2xl font-extrabold tracking-tight">Create your account</h1>
+        <p id="reg-step-label" class="mt-1 text-xs font-semibold text-slate-500">Step 1 of 2 • Personal Information</p>
+      </div>
 
-    if (window.lucide) window.lucide.createIcons();
-    applyTheme();
-    document.getElementById("register-theme-btn")?.addEventListener("click", () => toggleTheme());
-  </script>
+      <div class="mb-5 grid grid-cols-2 gap-2">
+        <div id="step-bar-1" class="neu-progress-fill h-1.5 rounded-full transition-all"></div>
+        <div id="step-bar-2" class="neu-inset h-1.5 rounded-full transition-all"></div>
+      </div>
+
+      <div id="alert-box" class="mb-4 hidden"></div>
+
+      <form id="register-form" class="space-y-4" novalidate>
+        <!-- Step 1: 1 input field per row -->
+        <div id="reg-step-1" class="space-y-4">
+          <div>
+            <label for="reg-first-name" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">First Name</label>
+            <input id="reg-first-name" type="text" name="firstName" required minlength="2" autocomplete="given-name" placeholder="e.g., Juan"
+              class="neu-input w-full px-4 py-3 text-sm" />
+          </div>
+
+          <div>
+            <label for="reg-middle-name" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Middle Name <span class="font-normal opacity-70">(Optional)</span></label>
+            <input id="reg-middle-name" type="text" name="middleName" autocomplete="additional-name" placeholder="e.g., Santos"
+              class="neu-input w-full px-4 py-3 text-sm" />
+          </div>
+
+          <div>
+            <label for="reg-last-name" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Last Name</label>
+            <input id="reg-last-name" type="text" name="lastName" required minlength="2" autocomplete="family-name" placeholder="e.g., Dela Cruz"
+              class="neu-input w-full px-4 py-3 text-sm" />
+          </div>
+
+          <div>
+            <div class="mb-1.5 flex items-center justify-between">
+              <label for="reg-dob" class="text-xs font-bold uppercase tracking-wider text-slate-500">Date of Birth</label>
+              <span class="text-[11px] font-semibold text-slate-500">Must be 13+ years old</span>
+            </div>
+            <input id="reg-dob" type="date" name="dateOfBirth" required class="neu-input w-full px-4 py-3 text-sm" />
+          </div>
+
+          <button id="reg-next-btn" type="button" class="neu-btn-primary flex w-full items-center justify-center gap-2 py-3 text-sm font-bold">
+            <span>Next</span>
+            <i data-lucide="arrow-right" class="h-4 w-4"></i>
+          </button>
+        </div>
+
+        <!-- Step 2: 1 input field per row -->
+        <div id="reg-step-2" class="hidden space-y-4">
+          <div>
+            <label for="reg-username" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Username</label>
+            <input id="reg-username" type="text" name="username" required minlength="3" autocomplete="username" placeholder="Letters, numbers, dots, or underscores"
+              class="neu-input w-full px-4 py-3 text-sm" />
+          </div>
+
+          <div>
+            <label for="reg-email" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Email Address</label>
+            <input id="reg-email" type="email" name="email" required autocomplete="email" placeholder="you@email.com"
+              class="neu-input w-full px-4 py-3 text-sm" />
+          </div>
+
+          <div>
+            <label for="reg-password" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Password</label>
+            <div class="relative">
+              <input id="reg-password" type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters (letter & number)"
+                class="neu-input w-full px-4 py-3 pr-11 text-sm" />
+              <button type="button" data-toggle-pass="reg-password" aria-label="Show or hide password"
+                class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600">
+                <i data-lucide="eye" class="h-4 w-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="reg-confirm-password" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Confirm Password</label>
+            <div class="relative">
+              <input id="reg-confirm-password" type="password" name="confirmPassword" required minlength="8" autocomplete="new-password" placeholder="Type password again"
+                class="neu-input w-full px-4 py-3 pr-11 text-sm" />
+              <button type="button" data-toggle-pass="reg-confirm-password" aria-label="Show or hide confirm password"
+                class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600">
+                <i data-lucide="eye" class="h-4 w-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <p id="password-match-label" class="hidden text-xs font-bold"></p>
+
+          <div class="flex items-center gap-3 pt-1">
+            <button id="reg-back-btn" type="button" class="neu-btn inline-flex items-center justify-center gap-1.5 px-5 py-3 text-sm font-bold">
+              <i data-lucide="arrow-left" class="h-4 w-4"></i>
+              <span>Back</span>
+            </button>
+            <button id="register-submit-btn" type="submit" class="neu-btn-primary flex flex-1 items-center justify-center gap-2 py-3 text-sm font-bold">
+              <span>Create Account</span>
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <p class="mt-5 text-center text-sm text-slate-500">
+        Already have an account? <a href="/login.html" class="font-bold underline">Sign in</a>
+      </p>
+    </div>
+  </main>
+
+  <footer class="text-center text-[11px] text-slate-500">
+    Humanon • Simple Study & Task Planner
+  </footer>
+
+  <script type="module" src="/js/auth.js"></script>
 </body>
 </html>

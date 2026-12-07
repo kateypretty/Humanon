@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>try{if((localStorage.getItem("humanon_theme")||"light")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Management — Humanon Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: "class" };</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/css/neumorphism.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <div id="admin-root" class="mx-auto max-w-6xl space-y-5">
+      <div class="neu-card flex flex-wrap items-center justify-between gap-3 p-5">
+        <div id="admin-user-filters" class="flex flex-wrap items-center gap-2">
+          <button type="button" data-user-filter="ALL" class="neu-pill active px-3.5 py-1.5 text-xs">All</button>
+          <button type="button" data-user-filter="STUDENT" class="neu-pill px-3.5 py-1.5 text-xs">Students</button>
+          <button type="button" data-user-filter="ADMIN" class="neu-pill px-3.5 py-1.5 text-xs">Admins</button>
+          <button type="button" data-user-filter="ACTIVE" class="neu-pill px-3.5 py-1.5 text-xs">Active</button>
+          <button type="button" data-user-filter="DEACTIVATED" class="neu-pill px-3.5 py-1.5 text-xs">Deactivated</button>
+        </div>
+        <input id="admin-user-search" type="search" placeholder="Search by name, username, or email..."
+          class="neu-input w-full px-3.5 py-2 text-xs sm:w-72" />
+      </div>
+
+      <div id="admin-users-list" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initLayout } from "/js/layout.js";
+    import { initAdminUsersPage } from "/js/admin.js";
+
+    await initLayout({
+      title: "User Management",
+      subtitle: "Search users, update roles, or pause account access",
+      waitForData: true,
+      loadingText: "Loading user accounts...",
+    });
+
+    initAdminUsersPage({ rootEl: document.getElementById("admin-root") });
+  </script>
+</body>
+</html>

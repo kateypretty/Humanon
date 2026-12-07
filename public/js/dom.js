@@ -38,13 +38,53 @@ export function showToast(message, type = "success") {
   setTimeout(() => toast.remove(), 2800);
 }
 
+export function confirmDialog({
+  title = "Confirm Action",
+  message = "Are you sure you want to continue?",
+  confirmText = "Confirm",
+  danger = true,
+} = {}) {
+  return new Promise((resolve) => {
+    const backdrop = document.createElement("div");
+    backdrop.className = "fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs";
+    backdrop.innerHTML = `
+      <div class="neu-modal-panel w-full max-w-sm p-6 space-y-4">
+        <h3 class="text-base font-extrabold tracking-tight">${escapeHtml(title)}</h3>
+        <p class="text-sm text-slate-500">${escapeHtml(message)}</p>
+        <div class="flex justify-end gap-2.5 pt-1">
+          <button type="button" data-dialog-cancel class="neu-btn px-4 py-2 text-xs font-bold">Cancel</button>
+          <button type="button" data-dialog-ok class="${
+            danger ? "neu-btn text-rose-600 dark:text-rose-400" : "neu-btn-primary"
+          } px-4 py-2 text-xs font-bold">${escapeHtml(confirmText)}</button>
+        </div>
+      </div>`;
+
+    const cleanup = (result) => {
+      document.removeEventListener("keydown", onKey);
+      backdrop.remove();
+      resolve(result);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") cleanup(false);
+    };
+
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop || e.target.closest("[data-dialog-cancel]")) cleanup(false);
+      else if (e.target.closest("[data-dialog-ok]")) cleanup(true);
+    });
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(backdrop);
+  });
+}
+
 export function formatDueDate(isoDate) {
   if (!isoDate) return "No due date";
-  return new Date(isoDate).toLocaleString([], {
+  return new Date(isoDate).toLocaleString("en-US", {
     month: "short",
     day: "numeric",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
+    hour12: true,
   });
 }
 
@@ -112,4 +152,13 @@ export function renderPriorityBadge(priority, { compact = false } = {}) {
       <span class="h-2 w-2 rounded-full ${meta.dotClass}"></span>
       <span>${escapeHtml(text)}</span>
     </span>`;
+}
+
+export function formatDuration(minutes) {
+  const total = Math.max(0, Math.round(Number(minutes) || 0));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h > 0 && m > 0) return `${h}h ${m}m`;
+  if (h > 0) return `${h}h`;
+  return `${m}m`;
 }

@@ -1,9 +1,10 @@
 const express = require("express");
 const router = express.Router();
 const verifyToken = require("../middleware/authMiddleware");
+const requireStudent = require("../middleware/studentMiddleware");
 const subjCtrl = require("../controllers/subjectController");
 
-router.use(verifyToken);
+router.use(verifyToken, requireStudent);
 
 router.get("/", subjCtrl.getSubjects);
 router.post("/", subjCtrl.createSubject);

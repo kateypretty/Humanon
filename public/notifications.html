@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>try{if((localStorage.getItem("humanon_theme")||"light")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Notifications — Humanon</title>
@@ -17,12 +18,19 @@
           <div class="neu-icon-well flex h-10 w-10 items-center justify-center">
             <i data-lucide="bell-ring" class="h-4 w-4"></i>
           </div>
-          <p id="notif-meta" class="text-xs font-medium text-slate-500">Checking upcoming deadlines...</p>
+          <p id="notif-meta" class="text-xs font-medium text-slate-500">Checking your reminders and updates...</p>
         </div>
-        <div class="flex items-center gap-2">
-          <button id="clear-dismissed-btn" type="button" class="neu-btn px-3.5 py-2 text-xs font-semibold">Show Dismissed</button>
-          <a href="/settings.html" class="neu-btn-primary px-3.5 py-2 text-xs font-bold">Reminder Settings</a>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="mark-all-read-btn" type="button" class="neu-btn px-3.5 py-2 text-xs font-semibold">Mark All Read</button>
+          <button id="restore-dismissed-btn" type="button" class="neu-btn px-3.5 py-2 text-xs font-semibold">Restore Dismissed</button>
         </div>
+      </div>
+
+      <div id="notif-tabs" class="flex flex-wrap items-center gap-2">
+        <button type="button" data-notif-tab="ALL" class="neu-pill active px-3.5 py-1.5 text-xs">Active</button>
+        <button type="button" data-notif-tab="UNREAD" class="neu-pill px-3.5 py-1.5 text-xs">Unread</button>
+        <button type="button" data-notif-tab="ANNOUNCEMENTS" class="neu-pill px-3.5 py-1.5 text-xs">Announcements</button>
+        <button type="button" data-notif-tab="DISMISSED" class="neu-pill px-3.5 py-1.5 text-xs">Dismissed</button>
       </div>
 
       <div id="notifications-list" class="space-y-3"></div>
@@ -30,29 +38,25 @@
   </div>
 
   <script type="module">
-    import { initLayout, refreshNotificationBadge } from "/js/layout.js";
-    import { loadNotifications } from "/js/notifcations.js";
+    import { initLayout } from "/js/layout.js";
+    import { initNotificationsPage } from "/js/notifications.js";
 
+    let notifCtrl = null;
     await initLayout({
       title: "Notifications",
-      subtitle: "Overdue items and upcoming deadline alerts",
-      onTaskSaved: () => {
-        const listEl = document.getElementById("notifications-list");
-        const metaEl = document.getElementById("notif-meta");
-        loadNotifications(listEl, metaEl);
-      },
+      subtitle: "See deadline reminders and school announcements",
+      waitForData: true,
+      loadingText: "Loading notifications...",
+      onTaskSaved: () => notifCtrl?.reload(),
     });
 
-    const listEl = document.getElementById("notifications-list");
-    const metaEl = document.getElementById("notif-meta");
-
-    document.getElementById("clear-dismissed-btn")?.addEventListener("click", () => {
-      localStorage.removeItem("humanon_dismissed_alerts");
-      loadNotifications(listEl, metaEl);
-      refreshNotificationBadge();
+    notifCtrl = initNotificationsPage({
+      containerEl: document.getElementById("notifications-list"),
+      metaEl: document.getElementById("notif-meta"),
+      tabsEl: document.getElementById("notif-tabs"),
+      markAllBtn: document.getElementById("mark-all-read-btn"),
+      restoreBtn: document.getElementById("restore-dismissed-btn"),
     });
-
-    loadNotifications(listEl, metaEl);
   </script>
 </body>
 </html>

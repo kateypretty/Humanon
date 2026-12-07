@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <script>try{if((localStorage.getItem("humanon_theme")||"light")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Profile — Humanon</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -11,111 +12,236 @@
 </head>
 <body>
   <div id="app-shell">
-    <div class="mx-auto max-w-4xl space-y-6">
-      <div class="neu-card flex flex-wrap items-center justify-between gap-4 p-6">
-        <div class="flex items-center gap-4">
-          <div id="profile-avatar" class="neu-btn-primary flex h-16 w-16 items-center justify-center rounded-2xl text-2xl font-bold">U</div>
-          <div>
-            <h2 id="profile-display-name" class="text-xl font-bold tracking-tight">Student</h2>
-            <p id="profile-display-sub" class="text-sm text-slate-500 dark:text-slate-400">@username • email@example.com</p>
-          </div>
-        </div>
-        <span class="neu-pill inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-          <i data-lucide="shield-check" class="h-3.5 w-3.5"></i>
-          <span>Student Account</span>
-        </span>
-      </div>
-
+    <div class="mx-auto max-w-5xl space-y-5">
       <div id="profile-alert" class="hidden"></div>
 
-      <form id="profile-form" class="neu-card space-y-6 p-6">
-        <div>
-          <h3 class="text-base font-bold">Account Information</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Update your display name, academic info, username, and email</p>
-        </div>
-
-        <div class="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label for="name" class="mb-1.5 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Full Name</label>
-            <input id="name" type="text" name="name" placeholder="Your full name" class="neu-input w-full px-3.5 py-2.5 text-sm" />
-          </div>
-          <div>
-            <label for="username" class="mb-1.5 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Username</label>
-            <input id="username" type="text" name="username" required class="neu-input w-full px-3.5 py-2.5 text-sm" />
-          </div>
-          <div>
-            <label for="course" class="mb-1.5 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Course</label>
-            <input id="course" type="text" name="course" class="neu-input w-full px-3.5 py-2.5 text-sm" />
-          </div>
-          <div>
-            <label for="yearLevel" class="mb-1.5 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Year Level</label>
-            <input id="yearLevel" type="text" name="yearLevel" class="neu-input w-full px-3.5 py-2.5 text-sm" />
-          </div>
-          <div class="sm:col-span-2">
-            <label for="email" class="mb-1.5 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Email Address</label>
-            <input id="email" type="email" name="email" required class="neu-input w-full px-3.5 py-2.5 text-sm" />
-          </div>
-        </div>
-
-        <div class="border-t border-slate-300/40 pt-6 dark:border-slate-700/60">
-          <h3 class="text-base font-bold">Change Password</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Leave blank if you want to keep your current password</p>
-          <div class="mt-4 grid gap-4 sm:grid-cols-2">
-            <div class="relative">
-              <label for="currentPassword" class="mb-1.5 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Current Password</label>
-              <input id="currentPassword" type="password" name="currentPassword" placeholder="Enter current password" class="neu-input w-full px-3.5 py-2.5 pr-10 text-sm" />
-              <button type="button" data-toggle-pass="currentPassword" class="absolute right-3 bottom-2.5 text-slate-400">
-                <i data-lucide="eye" class="h-4 w-4"></i>
-              </button>
+      <form id="profile-form" class="grid gap-6 lg:grid-cols-5" novalidate>
+        <!-- Left Column: Identity Card -->
+        <div class="space-y-5 lg:col-span-2">
+          <div class="neu-card flex flex-col items-center p-6 text-center space-y-4">
+            <div class="neu-inset relative flex h-28 w-28 items-center justify-center rounded-3xl p-1.5">
+              <div id="profile-avatar" class="neu-btn-primary flex h-full w-full items-center justify-center rounded-2xl text-3xl font-extrabold">U</div>
+              <img id="profile-avatar-img" src="" alt="Profile Photo" class="hidden h-full w-full rounded-2xl object-cover" />
+              <label for="profile-pic-input" title="Upload profile photo"
+                class="neu-btn absolute -right-2 -bottom-2 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl">
+                <i data-lucide="camera" class="h-4 w-4"></i>
+              </label>
+              <input id="profile-pic-input" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
             </div>
-            <div class="relative">
-              <label for="newPassword" class="mb-1.5 block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">New Password</label>
-              <input id="newPassword" type="password" name="newPassword" minlength="6" placeholder="At least 6 characters" class="neu-input w-full px-3.5 py-2.5 pr-10 text-sm" />
-              <button type="button" data-toggle-pass="newPassword" class="absolute right-3 bottom-2.5 text-slate-400">
-                <i data-lucide="eye" class="h-4 w-4"></i>
-              </button>
+
+            <div class="min-w-0 w-full">
+              <h2 id="profile-display-name" class="truncate text-lg font-extrabold tracking-tight">Account</h2>
+              <p id="profile-display-sub" class="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">@username</p>
+            </div>
+
+            <button id="remove-photo-btn" type="button" class="neu-btn hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[11px] font-bold text-rose-500">
+              <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+              <span>Remove Photo</span>
+            </button>
+
+            <div class="neu-inset w-full space-y-2 p-3.5 text-left text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-slate-500">Account Type</span>
+                <span class="inline-flex items-center gap-1 font-bold">
+                  <i data-lucide="shield-check" class="h-3.5 w-3.5"></i>
+                  <span id="profile-role-badge">Account</span>
+                </span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-slate-500">Account Status</span>
+                <span class="font-bold text-emerald-500">Active</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-3 pt-2">
-          <button id="reset-profile-btn" type="button" class="neu-btn px-4 py-2.5 text-sm font-medium">Reset</button>
-          <button type="submit" class="neu-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold">
-            <i data-lucide="save" class="h-4 w-4"></i>
-            <span>Save Changes</span>
-          </button>
+        <!-- Right Column: Personal Information + Account Details -->
+        <div class="space-y-5 lg:col-span-3">
+          <!-- Personal Information (First, Middle, Last, Date of Birth) -->
+          <div class="neu-card space-y-4 p-6">
+            <div class="flex items-center gap-2.5 border-b border-slate-300/20 pb-3">
+              <div class="neu-icon-well flex h-9 w-9 items-center justify-center rounded-xl">
+                <i data-lucide="user" class="h-4 w-4"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-extrabold">Personal Information</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Your name and date of birth</p>
+              </div>
+            </div>
+
+            <div class="grid gap-3.5 sm:grid-cols-2">
+              <div>
+                <label for="firstName" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">First Name</label>
+                <input id="firstName" type="text" name="firstName" required minlength="2" placeholder="First name" class="neu-input w-full px-3.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label for="middleName" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Middle Name <span class="font-normal opacity-70">(Optional)</span></label>
+                <input id="middleName" type="text" name="middleName" placeholder="Optional" class="neu-input w-full px-3.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label for="lastName" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Last Name</label>
+                <input id="lastName" type="text" name="lastName" required minlength="2" placeholder="Last name" class="neu-input w-full px-3.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label for="dateOfBirth" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Date of Birth</label>
+                <input id="dateOfBirth" type="date" name="dateOfBirth" required class="neu-input w-full px-3.5 py-2 text-sm" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Account Details (Username, Email, Current Password, New Password) -->
+          <div class="neu-card space-y-4 p-6">
+            <div class="flex items-center gap-2.5 border-b border-slate-300/20 pb-3">
+              <div class="neu-icon-well flex h-9 w-9 items-center justify-center rounded-xl">
+                <i data-lucide="lock" class="h-4 w-4"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-extrabold">Account Details</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Username, email, and password (leave password blank to keep current)</p>
+              </div>
+            </div>
+
+            <div class="grid gap-3.5 sm:grid-cols-2">
+              <div>
+                <label for="username" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Username</label>
+                <input id="username" type="text" name="username" required minlength="3" class="neu-input w-full px-3.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label for="email" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Email Address</label>
+                <input id="email" type="email" name="email" required class="neu-input w-full px-3.5 py-2 text-sm" />
+              </div>
+              <div class="relative">
+                <label for="currentPassword" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Current Password</label>
+                <input id="currentPassword" type="password" name="currentPassword" placeholder="Enter current password" class="neu-input w-full px-3.5 py-2 pr-10 text-sm" />
+                <button type="button" data-toggle-pass="currentPassword" class="absolute right-3 bottom-2.5 text-slate-400" aria-label="Toggle current password">
+                  <i data-lucide="eye" class="h-4 w-4"></i>
+                </button>
+              </div>
+              <div class="relative">
+                <label for="newPassword" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">New Password</label>
+                <input id="newPassword" type="password" name="newPassword" minlength="8" placeholder="8+ chars, letter & number" class="neu-input w-full px-3.5 py-2 pr-10 text-sm" />
+                <button type="button" data-toggle-pass="newPassword" class="absolute right-3 bottom-2.5 text-slate-400" aria-label="Toggle new password">
+                  <i data-lucide="eye" class="h-4 w-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-300/20 pt-4">
+              <button id="reset-profile-btn" type="button" class="neu-btn inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold">
+                <i data-lucide="rotate-ccw" class="h-4 w-4"></i>
+                <span>Reset</span>
+              </button>
+              <button id="save-profile-btn" type="submit" class="neu-btn-primary inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-bold">
+                <i data-lucide="save" class="h-4 w-4"></i>
+                <span>Save Changes</span>
+              </button>
+            </div>
+          </div>
         </div>
       </form>
     </div>
   </div>
 
   <script type="module">
-    import { apiRequest, getToken, setAuth } from "/js/api.js";
-    import { initLayout } from "/js/layout.js";
+    import { apiRequest, getToken, getUser, setAuth } from "/js/api.js";
+    import { finishPageLoad, initLayout } from "/js/layout.js";
     import { showAlert, showToast } from "/js/dom.js";
 
-    await initLayout({ title: "My Profile", subtitle: "Manage your student profile and account password" });
+    const isAdminInitial = getUser().role === "ADMIN";
+    await initLayout({
+      title: "My Profile",
+      subtitle: isAdminInitial ? "Manage your admin profile and password" : "Manage your personal details and password",
+      waitForData: true,
+      loadingText: "Loading profile details...",
+    });
 
     const form = document.getElementById("profile-form");
     const alertEl = document.getElementById("profile-alert");
+    const roleBadgeEl = document.getElementById("profile-role-badge");
+    const avatarFallback = document.getElementById("profile-avatar");
+    const avatarImg = document.getElementById("profile-avatar-img");
+    const picInput = document.getElementById("profile-pic-input");
+    const removePhotoBtn = document.getElementById("remove-photo-btn");
+    const dobEl = document.getElementById("dateOfBirth");
+    if (dobEl) {
+      const d = new Date();
+      dobEl.max = `${d.getFullYear() - 13}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
     let loadedProfile = null;
+    let stagedPhoto = "";
+
+    function renderAvatarPreview(pic, fallbackLabel) {
+      if (pic) {
+        avatarImg.src = pic;
+        avatarImg.classList.remove("hidden");
+        avatarFallback.classList.add("hidden");
+        removePhotoBtn?.classList.remove("hidden");
+      } else {
+        avatarImg.src = "";
+        avatarImg.classList.add("hidden");
+        avatarFallback.classList.remove("hidden");
+        avatarFallback.textContent = (fallbackLabel || "U")[0].toUpperCase();
+        removePhotoBtn?.classList.add("hidden");
+      }
+    }
 
     function fillForm(user) {
       loadedProfile = user;
-      form.name.value = user.name || "";
+      stagedPhoto = user.profilePicture || "";
+      if (roleBadgeEl) roleBadgeEl.textContent = user.role === "ADMIN" ? "Admin Account" : "Student Account";
+
+      form.firstName.value = user.firstName || "";
+      form.middleName.value = user.middleName || "";
+      form.lastName.value = user.lastName || "";
+      form.dateOfBirth.value = user.dateOfBirth || "";
       form.username.value = user.username || "";
-      form.course.value = user.course || "";
-      form.yearLevel.value = user.yearLevel || "";
       form.email.value = user.email || "";
       form.currentPassword.value = "";
       form.newPassword.value = "";
-      const label = user.name?.trim() || user.username || "Student";
-      document.getElementById("profile-avatar").textContent = label[0].toUpperCase();
-      document.getElementById("profile-display-name").textContent = label;
+
+      const display = user.name?.trim() || [user.firstName, user.middleName, user.lastName].filter(Boolean).join(" ") || user.username || "Account";
+      document.getElementById("profile-display-name").textContent = display;
       document.getElementById("profile-display-sub").textContent = `@${user.username || ""} • ${user.email || ""}`;
+      renderAvatarPreview(stagedPhoto, display);
+      if (window.lucide) window.lucide.createIcons();
     }
 
-    apiRequest("/auth/profile").then(({ data }) => data && fillForm(data)).catch((err) => showAlert(alertEl, err.message, "error"));
+    try {
+      const { data } = await apiRequest("/auth/profile");
+      if (data) fillForm(data);
+    } catch (err) {
+      showAlert(alertEl, err.message, "error");
+    } finally {
+      finishPageLoad();
+    }
+
+    picInput?.addEventListener("change", () => {
+      const file = picInput.files?.[0];
+      if (!file) return;
+      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+        showAlert(alertEl, "Please select a PNG, JPG, or WEBP image.", "error");
+        picInput.value = "";
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        showAlert(alertEl, "Profile photo must be smaller than 2 MB.", "error");
+        picInput.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        stagedPhoto = String(reader.result || "");
+        renderAvatarPreview(stagedPhoto, form.firstName.value || form.username.value);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    removePhotoBtn?.addEventListener("click", () => {
+      stagedPhoto = "";
+      if (picInput) picInput.value = "";
+      renderAvatarPreview("", form.firstName.value || form.username.value);
+    });
 
     document.querySelectorAll("[data-toggle-pass]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -133,26 +259,33 @@
       e.preventDefault();
       alertEl.classList.add("hidden");
       const payload = {
-        name: form.name.value.trim(),
+        firstName: form.firstName.value.trim(),
+        middleName: form.middleName.value.trim(),
+        lastName: form.lastName.value.trim(),
+        dateOfBirth: form.dateOfBirth.value.trim(),
         username: form.username.value.trim(),
-        course: form.course.value.trim(),
-        yearLevel: form.yearLevel.value.trim(),
         email: form.email.value.trim(),
+        profilePicture: stagedPhoto,
       };
       if (form.newPassword.value) {
         payload.currentPassword = form.currentPassword.value;
         payload.newPassword = form.newPassword.value;
       }
+
+      const btn = document.getElementById("save-profile-btn");
+      if (btn) btn.disabled = true;
       try {
         const res = await apiRequest("/auth/profile", { method: "PUT", body: JSON.stringify(payload) });
         if (res.user) {
-          setAuth(getToken(), res.user);
+          setAuth(res.token || getToken(), res.user);
           fillForm(res.user);
         }
         showAlert(alertEl, res.message || "Profile updated.", "success");
-        showToast("Profile updated");
+        showToast("Profile updated!");
       } catch (err) {
         showAlert(alertEl, err.message, "error");
+      } finally {
+        if (btn) btn.disabled = false;
       }
     });
   </script>

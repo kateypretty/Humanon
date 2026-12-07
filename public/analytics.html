@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>try{if((localStorage.getItem("humanon_theme")||"light")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytics — Humanon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: "class" };</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/css/neumorphism.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <div class="mx-auto max-w-6xl space-y-6">
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="neu-card flex items-center justify-between p-5">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-500">On-Time Rate</p>
+            <p id="an-ontime" class="mt-1.5 text-3xl font-extrabold">—</p>
+            <p id="an-ontime-sub" class="mt-0.5 text-[11px] text-slate-500">No finished tasks yet</p>
+          </div>
+          <div class="neu-icon-well flex h-11 w-11 items-center justify-center text-emerald-500">
+            <i data-lucide="clock-check" class="h-5 w-5"></i>
+          </div>
+        </div>
+        <div class="neu-card flex items-center justify-between p-5">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Finished Tasks</p>
+            <p id="an-completion" class="mt-1.5 text-3xl font-extrabold">0%</p>
+            <p id="an-completion-sub" class="mt-0.5 text-[11px] text-slate-500">0 of 0 tasks</p>
+          </div>
+          <div class="neu-icon-well flex h-11 w-11 items-center justify-center">
+            <i data-lucide="check-circle-2" class="h-5 w-5"></i>
+          </div>
+        </div>
+        <div class="neu-card flex items-center justify-between p-5">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Study Time</p>
+            <p id="an-focus" class="mt-1.5 text-3xl font-extrabold">0.0h</p>
+            <p id="an-focus-sub" class="mt-0.5 text-[11px] text-slate-500">0 mins saved</p>
+          </div>
+          <div class="neu-icon-well flex h-11 w-11 items-center justify-center">
+            <i data-lucide="timer" class="h-5 w-5"></i>
+          </div>
+        </div>
+        <div class="neu-card flex items-center justify-between p-5">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-500">Study Streak</p>
+            <p id="an-streak" class="mt-1.5 text-3xl font-extrabold">0 days</p>
+            <p class="mt-0.5 text-[11px] text-slate-500">Days active in a row</p>
+          </div>
+          <div class="neu-icon-well flex h-11 w-11 items-center justify-center text-amber-500">
+            <i data-lucide="flame" class="h-5 w-5"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-3">
+        <div class="neu-card p-6 lg:col-span-2">
+          <h2 class="text-base font-extrabold tracking-tight">Last 7 Days</h2>
+          <p class="mt-0.5 text-xs text-slate-500">Tasks finished and study minutes per day</p>
+          <div class="mt-4 h-64">
+            <canvas id="weekly-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="neu-card p-6">
+          <h2 class="text-base font-extrabold tracking-tight">Tasks by Subject</h2>
+          <p class="mt-0.5 text-xs text-slate-500">How your tasks are spread across subjects</p>
+          <div class="mt-4 flex h-64 items-center justify-center">
+            <canvas id="subject-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="neu-card p-6">
+        <h2 class="text-base font-extrabold tracking-tight">Subject Summary</h2>
+        <p class="mt-0.5 text-xs text-slate-500">Planned time vs. actual time tracked with Focus Timer</p>
+        <div id="subject-breakdown" class="mt-4 space-y-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initLayout } from "/js/layout.js";
+    import { initAnalyticsPage } from "/js/analytics.js";
+
+    await initLayout({
+      title: "Analytics",
+      subtitle: "See your on-time rate, study hours, and subject progress",
+      waitForData: true,
+      loadingText: "Loading analytics...",
+    });
+    initAnalyticsPage();
+  </script>
+</body>
+</html>
