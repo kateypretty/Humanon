@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { Op } = require("sequelize");
 const { User } = require("../models");
+const { audienceLabel } = require("../utils/announcements");
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_RE = /^[a-zA-Z0-9._]{3,30}$/;
@@ -51,6 +52,8 @@ function sanitizeUser(user) {
     email: user.email,
     role: user.role || "STUDENT",
     isActive: user.isActive !== false,
+    course: user.course || "",
+    yearLevel: user.yearLevel || "",
     theme: user.theme,
     enableReminders: user.enableReminders,
     reminderHours: user.reminderHours,
@@ -226,6 +229,18 @@ exports.updateProfile = async (req, res) => {
       username,
       email,
     };
+
+    if (user.role === "STUDENT") {
+      const profileFields = [["course", 100, "Course"], ["yearLevel", 50, "Year level"]];
+      for (const [field, limit, label] of profileFields) {
+        const value = req.body[field];
+        if (value === undefined) continue;
+        if (typeof value !== "string" || audienceLabel(value).length > limit) {
+          return res.status(400).json({ error: `${label} must be ${limit} characters or fewer.` });
+        }
+        updates[field] = audienceLabel(value);
+      }
+    }
 
     if (profilePicture !== undefined) {
       const pic = String(profilePicture || "").trim();

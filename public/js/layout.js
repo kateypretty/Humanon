@@ -13,17 +13,21 @@ const STUDENT_NAV = [
   { href: "/analytics.html", label: "Analytics", icon: "bar-chart-3" },
   { href: "/calendar.html", label: "Calendar", icon: "calendar" },
   { href: "/notifications.html", label: "Notifications", icon: "bell", hasBadge: true },
+  { href: "/support.html", label: "Student Support", icon: "circle-help" },
 ];
 
 const ADMIN_NAV = [
   { href: "/admin.html", label: "Admin Overview", icon: "shield-check" },
   { href: "/admin-users.html", label: "User Management", icon: "users" },
+  { href: "/admin-engagement.html", label: "Student Engagement", icon: "bar-chart-3" },
   { href: "/admin-announcements.html", label: "Announcements", icon: "megaphone" },
+  { href: "/admin-support.html", label: "Support Inbox", icon: "inbox" },
+  { href: "/admin-activity.html", label: "Activity Log", icon: "history" },
   { href: "/profile.html", label: "My Profile", icon: "user" },
 ];
 
 const STUDENT_ONLY_PATHS = new Set(STUDENT_NAV.map((n) => n.href));
-const ADMIN_ONLY_PATHS = new Set(["/admin.html", "/admin-users.html", "/admin-announcements.html"]);
+const ADMIN_ONLY_PATHS = new Set(ADMIN_NAV.map((item) => item.href).filter((href) => href !== "/profile.html"));
 
 // Sync theme immediately so light/dark variables apply on frame 0
 applyTheme(getSavedTheme());
@@ -153,6 +157,7 @@ export async function refreshNotificationBadge() {
         sessionStorage.setItem(sentKey, "1");
       }
     }
+    return res;
   } catch {}
 }
 
@@ -162,6 +167,7 @@ export async function initLayout({
   waitForData = false,
   onTaskCreated,
   onTaskSaved,
+  onNotificationsRefreshed,
 } = {}) {
   if (!getToken()) {
     window.location.href = "/login.html";
@@ -464,5 +470,12 @@ export async function initLayout({
   });
   document.getElementById("dropdown-logout-btn")?.addEventListener("click", logout);
 
-  if (!isAdmin) refreshNotificationBadge();
+  if (!isAdmin) {
+    refreshNotificationBadge();
+    setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
+      const notifications = await refreshNotificationBadge();
+      if (notifications) onNotificationsRefreshed?.(notifications);
+    }, 60_000);
+  }
 }

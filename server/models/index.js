@@ -5,6 +5,8 @@ const Task = require("./Task");
 const StudySession = require("./StudySession");
 const Announcement = require("./Announcement");
 const Notification = require("./Notification");
+const AdminActivity = require("./AdminActivity");
+const SupportTicket = require("./SupportTicket");
 
 User.hasMany(Subject, { foreignKey: "userId", onDelete: "CASCADE" });
 Subject.belongsTo(User, { foreignKey: "userId" });
@@ -33,4 +35,10 @@ Notification.belongsTo(Task, { foreignKey: "taskId" });
 Announcement.hasMany(Notification, { foreignKey: "announcementId", onDelete: "CASCADE" });
 Notification.belongsTo(Announcement, { foreignKey: "announcementId" });
 
-module.exports = { sequelize, User, Subject, Task, StudySession, Announcement, Notification };
+SupportTicket.belongsTo(User, {
+  as: "student",
+  foreignKey: { name: "studentId", allowNull: false },
+  onDelete: "CASCADE",
+});
+
+module.exports = { sequelize, User, Subject, Task, StudySession, Announcement, Notification, AdminActivity, SupportTicket };

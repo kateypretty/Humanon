@@ -16,29 +16,60 @@
       <div class="grid gap-6 lg:grid-cols-5">
         <form id="announcement-form" class="neu-card space-y-4 p-6 lg:col-span-2">
           <h2 class="text-base font-extrabold tracking-tight">Post New Announcement</h2>
-          <p class="text-xs text-slate-500">Announcements show up inside every student's notifications and top alert bar.</p>
+          <p class="text-xs text-slate-500">Publish to all students or choose a course, year level, or both.</p>
           <div>
-            <label class="mb-1 block text-xs font-semibold uppercase text-slate-500">Title</label>
-            <input type="text" name="title" required placeholder="e.g., Midterm Week Reminder" class="neu-input w-full px-3.5 py-2 text-sm" />
+            <label for="announcement-title" class="mb-1 block text-xs font-semibold uppercase text-slate-500">Title</label>
+            <input id="announcement-title" type="text" name="title" maxlength="160" required placeholder="e.g., Midterm Week Reminder" class="neu-input w-full px-3.5 py-2 text-sm" />
           </div>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label class="mb-1 block text-xs font-semibold uppercase text-slate-500">Priority Level</label>
-              <select name="level" class="neu-input w-full px-3 py-2 text-sm">
-                <option value="INFO">Info</option>
-                <option value="WARNING">Warning</option>
-                <option value="URGENT">Urgent</option>
-              </select>
-            </div>
-            <div>
-              <label class="mb-1 block text-xs font-semibold uppercase text-slate-500">Expires (Optional)</label>
+          <label class="block space-y-1.5 text-xs font-semibold">
+            <span>Priority level</span>
+            <select name="level" class="neu-input w-full px-3 py-2 text-sm">
+              <option value="INFO">Info</option>
+              <option value="WARNING">Warning</option>
+              <option value="URGENT">Urgent</option>
+            </select>
+          </label>
+          <fieldset class="grid gap-3 sm:grid-cols-2">
+            <legend class="mb-2 text-xs font-bold">Schedule (your local time)</legend>
+            <label class="block space-y-1.5 text-xs font-semibold">
+              <span>Publish at (optional)</span>
+              <input type="datetime-local" name="publishAt" class="neu-input w-full px-3 py-2 text-sm" />
+            </label>
+            <label class="block space-y-1.5 text-xs font-semibold">
+              <span>Expires at (optional)</span>
               <input type="datetime-local" name="expiresAt" class="neu-input w-full px-3 py-2 text-sm" />
+            </label>
+          </fieldset>
+          <fieldset class="space-y-2">
+            <legend class="mb-2 text-xs font-bold">Audience</legend>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="block space-y-1.5 text-xs font-semibold">
+                <span>Course</span>
+                <select name="targetCourse" class="neu-input w-full px-3 py-2 text-sm">
+                  <option value="">All courses</option>
+                </select>
+              </label>
+              <label class="block space-y-1.5 text-xs font-semibold">
+                <span>Year level</span>
+                <select name="targetYearLevel" class="neu-input w-full px-3 py-2 text-sm">
+                  <option value="">All year levels</option>
+                </select>
+              </label>
             </div>
-          </div>
+            <p id="announcement-audience-hint" class="text-xs text-slate-500" role="status"></p>
+          </fieldset>
           <div>
-            <label class="mb-1 block text-xs font-semibold uppercase text-slate-500">Message</label>
-            <textarea name="body" rows="4" required placeholder="Write a short message for all students..." class="neu-input w-full px-3.5 py-2 text-sm"></textarea>
+            <label for="announcement-message" class="mb-1 block text-xs font-semibold uppercase text-slate-500">Message</label>
+            <textarea id="announcement-message" name="body" rows="4" required placeholder="Write a short message for the selected audience..." class="neu-input w-full px-3.5 py-2 text-sm"></textarea>
           </div>
+          <details class="space-y-2">
+            <summary class="cursor-pointer text-sm font-bold">Preview announcement</summary>
+            <div class="neu-inset space-y-1 p-3">
+              <p id="announcement-preview-audience" class="text-xs text-slate-500"></p>
+              <p id="announcement-preview-title" class="break-words text-sm font-bold"></p>
+              <p id="announcement-preview-body" class="whitespace-pre-wrap break-words text-sm"></p>
+            </div>
+          </details>
           <button id="ann-submit-btn" type="submit" class="neu-btn-primary flex w-full items-center justify-center gap-2 py-2.5 text-sm font-bold">
             <span>Publish Announcement</span>
           </button>
@@ -58,7 +89,7 @@
 
     await initLayout({
       title: "Announcements",
-      subtitle: "Send updates to all student accounts",
+      subtitle: "Publish now or schedule updates for student groups",
       waitForData: true,
       loadingText: "Loading announcements...",
     });
