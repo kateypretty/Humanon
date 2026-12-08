@@ -26,6 +26,23 @@
       </div>
 
       <div id="admin-users-list" class="space-y-3"></div>
+
+      <dialog id="deactivation-dialog" aria-labelledby="deactivation-title"
+        class="neu-modal-panel m-auto w-11/12 max-w-sm p-6 backdrop:bg-black/50">
+        <form method="dialog" class="space-y-4">
+          <h2 id="deactivation-title" class="text-base font-extrabold">Deactivate account</h2>
+          <p id="deactivation-account" class="text-sm text-slate-500"></p>
+          <label for="deactivation-reason" class="block space-y-1.5 text-sm font-bold">
+            <span>Reason for deactivation</span>
+            <textarea id="deactivation-reason" name="reason" rows="3" maxlength="500" required autofocus
+              class="neu-input w-full px-3 py-2 font-normal"></textarea>
+          </label>
+          <div class="flex justify-end gap-2.5">
+            <button type="submit" value="cancel" formnovalidate class="neu-btn px-4 py-2 text-xs font-bold">Cancel</button>
+            <button type="submit" value="deactivate" class="neu-btn px-4 py-2 text-xs font-bold text-rose-600 dark:text-rose-400">Deactivate</button>
+          </div>
+        </form>
+      </dialog>
     </div>
   </div>
 

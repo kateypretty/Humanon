@@ -89,6 +89,25 @@
             </div>
           </div>
 
+          <section id="student-group" class="neu-card space-y-4 p-6" hidden>
+            <div>
+              <h3 class="text-base font-extrabold">Student group</h3>
+              <p class="text-xs text-slate-500">Add your course and year level to receive announcements for your group.</p>
+            </div>
+            <div class="grid gap-3.5 sm:grid-cols-2">
+              <label class="block space-y-1.5 text-sm font-semibold">
+                <span>Course (optional)</span>
+                <input name="course" maxlength="100" placeholder="e.g., BS Information Technology"
+                  class="neu-input w-full px-3.5 py-2 text-sm font-normal" />
+              </label>
+              <label class="block space-y-1.5 text-sm font-semibold">
+                <span>Year level (optional)</span>
+                <input name="yearLevel" maxlength="50" placeholder="e.g., Year 2"
+                  class="neu-input w-full px-3.5 py-2 text-sm font-normal" />
+              </label>
+            </div>
+          </section>
+
           <!-- Account Details (Username, Email, Current Password, New Password) -->
           <div class="neu-card space-y-4 p-6">
             <div class="flex items-center gap-2.5 border-b border-slate-300/20 pb-3">
@@ -197,6 +216,9 @@
       form.dateOfBirth.value = user.dateOfBirth || "";
       form.username.value = user.username || "";
       form.email.value = user.email || "";
+      document.getElementById("student-group").hidden = user.role !== "STUDENT";
+      form.elements.course.value = user.course || "";
+      form.elements.yearLevel.value = user.yearLevel || "";
       form.currentPassword.value = "";
       form.newPassword.value = "";
 
@@ -267,6 +289,10 @@
         email: form.email.value.trim(),
         profilePicture: stagedPhoto,
       };
+      if (loadedProfile?.role === "STUDENT") {
+        payload.course = form.elements.course.value;
+        payload.yearLevel = form.elements.yearLevel.value;
+      }
       if (form.newPassword.value) {
         payload.currentPassword = form.currentPassword.value;
         payload.newPassword = form.newPassword.value;

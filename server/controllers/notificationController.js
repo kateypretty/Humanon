@@ -1,10 +1,11 @@
 const { Op } = require("sequelize");
 const { Notification, Announcement, Task, Subject, User } = require("../models");
+const { matchesAudience, publishedAnnouncements } = require("../utils/announcements");
 
 async function syncUserNotifications(userId) {
   const now = new Date();
   const user = await User.findByPk(userId, {
-    attributes: ["id", "enableReminders", "reminderHours"],
+    attributes: ["id", "enableReminders", "reminderHours", "course", "yearLevel"],
   });
 
   const reminderHours = user?.reminderHours || 48;
@@ -44,14 +45,14 @@ async function syncUserNotifications(userId) {
   }
 
   const activeAnnouncements = await Announcement.findAll({
-    where: {
-      isActive: true,
-      [Op.or]: [{ expiresAt: null }, { expiresAt: { [Op.gt]: now } }],
-    },
+    where: publishedAnnouncements(now),
     order: [["createdAt", "DESC"]],
   });
+  const visibleAnnouncements = new Map();
 
   for (const ann of activeAnnouncements) {
+    if (!user || !matchesAudience(ann, user)) continue;
+    visibleAnnouncements.set(ann.id, ann);
     await Notification.findOrCreate({
       where: { userId, dedupeKey: `ann-${ann.id}` },
       defaults: {
@@ -66,14 +67,13 @@ async function syncUserNotifications(userId) {
     });
   }
 
-  return { remindersDisabled: !remindersEnabled, reminderHours };
+  return { remindersDisabled: !remindersEnabled, reminderHours, visibleAnnouncements };
 }
 
 exports.getNotifications = async (req, res) => {
   try {
     const includeDismissed = req.query.includeDismissed === "true";
     const meta = await syncUserNotifications(req.user.id);
-    const now = new Date();
 
     const rows = await Notification.findAll({
       where: {
@@ -86,11 +86,6 @@ exports.getNotifications = async (req, res) => {
           attributes: ["id", "title", "taskType", "priority", "status", "dueDate"],
           required: false,
           include: [{ model: Subject, attributes: ["id", "name", "color"] }],
-        },
-        {
-          model: Announcement,
-          attributes: ["id", "title", "body", "level", "isActive", "expiresAt", "createdAt"],
-          required: false,
         },
       ],
       order: [
@@ -107,9 +102,7 @@ exports.getNotifications = async (req, res) => {
           return true;
         }
         if (n.type === "ANNOUNCEMENT") {
-          if (!n.Announcement || !n.Announcement.isActive) return false;
-          if (n.Announcement.expiresAt && new Date(n.Announcement.expiresAt) <= now) return false;
-          return true;
+          return meta.visibleAnnouncements.has(n.announcementId);
         }
         return true;
       })
@@ -120,7 +113,7 @@ exports.getNotifications = async (req, res) => {
         title: n.title,
         message: n.message,
         type: n.type,
-        level: n.Announcement?.level || null,
+        level: meta.visibleAnnouncements.get(n.announcementId)?.level || null,
         isRead: n.isRead,
         isDismissed: n.isDismissed,
         dueDate: n.Task?.dueDate || n.dueDate,

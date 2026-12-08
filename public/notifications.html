@@ -48,6 +48,7 @@
       waitForData: true,
       loadingText: "Loading notifications...",
       onTaskSaved: () => notifCtrl?.reload(),
+      onNotificationsRefreshed: (data) => notifCtrl?.refreshActive(data),
     });
 
     notifCtrl = initNotificationsPage({

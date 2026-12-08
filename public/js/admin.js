@@ -1,5 +1,5 @@
 import { apiRequest, getUser } from "./api.js";
-import { confirmDialog, escapeHtml, formatDueDate, showToast } from "./dom.js";
+import { confirmDialog, escapeHtml, showToast } from "./dom.js";
 import { finishPageLoad } from "./layout.js";
 
 function guardAdmin(rootEl) {
@@ -13,6 +13,19 @@ function guardAdmin(rootEl) {
     </div>`;
   finishPageLoad();
   return null;
+}
+
+const announcementDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+function announcementStatus(announcement, now = Date.now()) {
+  if (!announcement.isActive) return "Archived";
+  if (announcement.publishAt && new Date(announcement.publishAt).getTime() > now) return "Scheduled";
+  if (announcement.expiresAt && new Date(announcement.expiresAt).getTime() <= now) return "Expired";
+  return "Published";
+}
+
+function announcementAudience({ targetCourse, targetYearLevel }) {
+  return [targetCourse, targetYearLevel].filter(Boolean).join(" · ") || "All students";
 }
 
 export async function initAdminOverviewPage({ rootEl }) {
@@ -63,7 +76,7 @@ export async function initAdminOverviewPage({ rootEl }) {
                 <p class="truncate text-sm font-bold">${escapeHtml(a.title)}</p>
                 <p class="truncate text-[11px] text-slate-500">${escapeHtml(a.body)}</p>
               </div>
-              <span class="neu-pill shrink-0 px-2.5 py-0.5 text-[10px] font-bold">${a.isActive ? escapeHtml(a.level) : "ARCHIVED"}</span>
+              <span class="neu-pill shrink-0 px-2.5 py-0.5 text-[10px] font-bold">${announcementStatus(a) === "Published" ? escapeHtml(a.level) : announcementStatus(a)}</span>
             </div>`
           )
           .join("")
@@ -75,6 +88,80 @@ export async function initAdminOverviewPage({ rootEl }) {
   }
 }
 
+export async function initAdminActivityPage({ rootEl }) {
+  if (!guardAdmin(rootEl)) return;
+
+  const searchForm = document.getElementById("activity-search");
+  const searchBtn = searchForm.querySelector("button");
+  const tableWrap = document.getElementById("activity-table-wrap");
+  const rowsEl = document.getElementById("activity-rows");
+  const statusEl = document.getElementById("activity-status");
+  const pageEl = document.getElementById("activity-page");
+  const previousBtn = document.getElementById("activity-previous");
+  const nextBtn = document.getElementById("activity-next");
+  const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const actionLabels = {
+    ROLE_CHANGED: "Role changed",
+    ACCOUNT_ACTIVATED: "Account activated",
+    ACCOUNT_DEACTIVATED: "Account deactivated",
+  };
+
+  let page = 1;
+  let query = "";
+  let loading = false;
+
+  async function loadPage(nextPage, nextQuery = query) {
+    if (loading) return;
+    loading = true;
+    searchBtn.disabled = true;
+    previousBtn.disabled = true;
+    nextBtn.disabled = true;
+    page = nextPage;
+    query = nextQuery;
+    pageEl.textContent = `Page ${page}`;
+    tableWrap.hidden = true;
+    rowsEl.replaceChildren();
+    statusEl.hidden = false;
+    statusEl.textContent = "Loading activity...";
+
+    try {
+      const params = new URLSearchParams({ page, q: query });
+      const { data = [], hasMore } = (await apiRequest(`/admin/activity?${params}`)) || {};
+      rowsEl.innerHTML = data.map((entry) => `
+        <tr class="border-b border-slate-400/20 align-top">
+          <td class="whitespace-nowrap p-3"><time datetime="${escapeHtml(entry.createdAt)}">${escapeHtml(timeFormat.format(new Date(entry.createdAt)))}</time></td>
+          <td class="break-all p-3">@${escapeHtml(entry.actorUsername)}</td>
+          <td class="break-all p-3">@${escapeHtml(entry.targetUsername)}</td>
+          <td class="p-3">${escapeHtml(actionLabels[entry.action] || entry.action)}</td>
+          <td class="whitespace-nowrap p-3">${escapeHtml(entry.previousValue)} → ${escapeHtml(entry.newValue)}</td>
+          <td class="max-w-xs whitespace-pre-wrap break-words p-3">${escapeHtml(entry.reason || "—")}</td>
+        </tr>`).join("");
+      statusEl.textContent = data.length
+        ? ""
+        : (query ? "No activity matches that username." : "No account changes have been recorded yet.");
+      statusEl.hidden = data.length > 0;
+      tableWrap.hidden = data.length === 0;
+      nextBtn.disabled = !hasMore;
+    } catch (err) {
+      statusEl.textContent = err.message;
+    } finally {
+      searchBtn.disabled = false;
+      previousBtn.disabled = page === 1;
+      loading = false;
+      finishPageLoad();
+    }
+  }
+
+  searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    loadPage(1, searchForm.elements.q.value.trim());
+  });
+  previousBtn.addEventListener("click", () => loadPage(page - 1));
+  nextBtn.addEventListener("click", () => loadPage(page + 1));
+
+  await loadPage(1);
+}
+
 export async function initAdminUsersPage({ rootEl }) {
   const currentUser = guardAdmin(rootEl);
   if (!currentUser) return;
@@ -82,8 +169,33 @@ export async function initAdminUsersPage({ rootEl }) {
   const listEl = document.getElementById("admin-users-list");
   const searchEl = document.getElementById("admin-user-search");
   const filterWrap = document.getElementById("admin-user-filters");
+  const deactivationDialog = document.getElementById("deactivation-dialog");
+  const deactivationForm = deactivationDialog.querySelector("form");
+  const deactivationAccount = document.getElementById("deactivation-account");
+  const deactivationReason = deactivationForm.elements.reason;
   let allUsers = [];
   let activeFilter = "ALL";
+  let updatingUser = false;
+
+  deactivationReason.addEventListener("input", () => {
+    deactivationReason.setCustomValidity(
+      deactivationReason.value.trim() ? "" : "Enter a reason for deactivation."
+    );
+  });
+
+  function askForDeactivationReason(userId) {
+    const account = allUsers.find((user) => String(user.id) === userId);
+    deactivationAccount.textContent = `@${account.username} will be unable to sign in until reactivated.`;
+    deactivationForm.reset();
+    deactivationReason.setCustomValidity("");
+    deactivationDialog.returnValue = "";
+    return new Promise((resolve) => {
+      deactivationDialog.addEventListener("close", () => {
+        resolve(deactivationDialog.returnValue === "deactivate" ? deactivationReason.value.trim() : null);
+      }, { once: true });
+      deactivationDialog.showModal();
+    });
+  }
 
   function renderUsers() {
     const q = (searchEl?.value || "").trim().toLowerCase();
@@ -159,45 +271,54 @@ export async function initAdminUsersPage({ rootEl }) {
   searchEl?.addEventListener("input", renderUsers);
 
   listEl.addEventListener("click", async (e) => {
-    const roleBtn = e.target.closest("[data-role-user]");
-    if (roleBtn) {
-      const nextRole = roleBtn.dataset.nextRole;
-      const ok = await confirmDialog({
-        title: "Change Account Role",
-        message: `Change this user's role to ${nextRole}?`,
-        confirmText: `Set ${nextRole}`,
-        danger: false,
-      });
-      if (ok) {
-        await apiRequest(`/admin/users/${roleBtn.dataset.roleUser}/role`, {
+    const button = e.target.closest("[data-role-user], [data-status-user]");
+    if (!button || updatingUser) return;
+    updatingUser = true;
+
+    try {
+      if (button.dataset.roleUser) {
+        const nextRole = button.dataset.nextRole;
+        const ok = await confirmDialog({
+          title: "Change Account Role",
+          message: `Change this user's role to ${nextRole}?`,
+          confirmText: `Set ${nextRole}`,
+          danger: false,
+        });
+        if (!ok) return;
+
+        await apiRequest(`/admin/users/${button.dataset.roleUser}/role`, {
           method: "PATCH",
           body: JSON.stringify({ role: nextRole }),
         });
         showToast(`Role updated to ${nextRole}`);
-        loadUsers();
-      }
-      return;
-    }
+      } else {
+        const nextActive = button.dataset.nextActive === "true";
+        let reason;
+        if (nextActive) {
+          const ok = await confirmDialog({
+            title: "Activate Account",
+            message: "Allow this user to sign in again?",
+            confirmText: "Activate",
+            danger: false,
+          });
+          if (!ok) return;
+        } else {
+          reason = await askForDeactivationReason(button.dataset.statusUser);
+          if (!reason) return;
+        }
 
-    const statusBtn = e.target.closest("[data-status-user]");
-    if (statusBtn) {
-      const nextActive = statusBtn.dataset.nextActive === "true";
-      const ok = await confirmDialog({
-        title: nextActive ? "Activate Account" : "Deactivate Account",
-        message: nextActive
-          ? "Allow this user to sign in again?"
-          : "Pause this account? They will not be able to sign in until reactivated.",
-        confirmText: nextActive ? "Activate" : "Deactivate",
-        danger: !nextActive,
-      });
-      if (ok) {
-        await apiRequest(`/admin/users/${statusBtn.dataset.statusUser}/status`, {
+        await apiRequest(`/admin/users/${button.dataset.statusUser}/status`, {
           method: "PATCH",
-          body: JSON.stringify({ isActive: nextActive }),
+          body: JSON.stringify({ isActive: nextActive, reason }),
         });
         showToast(nextActive ? "Account activated" : "Account deactivated");
-        loadUsers();
       }
+
+      await loadUsers();
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      updatingUser = false;
     }
   });
 
@@ -210,6 +331,35 @@ export async function initAdminAnnouncementsPage({ rootEl }) {
   const annForm = document.getElementById("announcement-form");
   const annListEl = document.getElementById("announcement-list");
   const submitBtn = document.getElementById("ann-submit-btn");
+  const fields = annForm.elements;
+
+  function updatePreview() {
+    const audience = announcementAudience({
+      targetCourse: fields.targetCourse.value,
+      targetYearLevel: fields.targetYearLevel.value,
+    });
+    document.getElementById("announcement-preview-audience").textContent = `${fields.level.value} · ${audience}`;
+    document.getElementById("announcement-preview-title").textContent = fields.title.value.trim() || "Announcement title";
+    document.getElementById("announcement-preview-body").textContent = fields.body.value.trim() || "Announcement message";
+    if (!submitBtn.disabled) {
+      submitBtn.textContent = fields.publishAt.value ? "Schedule Announcement" : "Publish Announcement";
+    }
+  }
+
+  async function loadAudiences() {
+    const hint = document.getElementById("announcement-audience-hint");
+    try {
+      const { data } = (await apiRequest("/admin/announcement-audiences")) || {};
+      if (!data) return;
+      data.courses.forEach((course) => fields.targetCourse.add(new Option(course, course)));
+      data.yearLevels.forEach((year) => fields.targetYearLevel.add(new Option(year, year)));
+      hint.textContent = data.courses.length || data.yearLevels.length
+        ? "Choosing both fields limits delivery to students who match both."
+        : "Courses and year levels appear as students add them to their profiles.";
+    } catch (err) {
+      hint.textContent = err.message;
+    }
+  }
 
   async function loadAnnouncements() {
     try {
@@ -223,11 +373,13 @@ export async function initAdminAnnouncementsPage({ rootEl }) {
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="text-sm font-bold">${escapeHtml(a.title)}</span>
                     <span class="neu-pill px-2 py-0.5 text-[10px] font-bold">${escapeHtml(a.level)}</span>
-                    <span class="neu-pill px-2 py-0.5 text-[10px] font-bold">${a.isActive ? "ACTIVE" : "ARCHIVED"}</span>
+                    <span class="neu-pill px-2 py-0.5 text-[10px] font-bold">${announcementStatus(a)}</span>
                   </div>
                   <p class="text-xs text-slate-500">${escapeHtml(a.body)}</p>
-                  <p class="text-[11px] text-slate-400">
-                    Posted ${formatDueDate(a.createdAt)}${a.expiresAt ? ` • Expires ${formatDueDate(a.expiresAt)}` : ""}
+                  <p class="text-xs text-slate-500">${escapeHtml(announcementAudience(a))}</p>
+                  <p class="text-xs text-slate-500">
+                    Publish time ${announcementDateFormat.format(new Date(a.publishAt || a.createdAt))}
+                    ${a.expiresAt ? ` &middot; Expires ${announcementDateFormat.format(new Date(a.expiresAt))}` : ""}
                   </p>
                 </div>
                 <div class="flex items-center gap-2">
@@ -245,34 +397,40 @@ export async function initAdminAnnouncementsPage({ rootEl }) {
     }
   }
 
-  annForm?.addEventListener("submit", async (e) => {
+  annForm.addEventListener("input", updatePreview);
+  updatePreview();
+
+  annForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.innerHTML = '<i data-lucide="loader-2" class="h-4 w-4 animate-spin"></i><span>Publishing...</span>';
+      submitBtn.innerHTML = '<i data-lucide="loader-2" class="h-4 w-4 animate-spin"></i><span>Saving...</span>';
       if (window.lucide) window.lucide.createIcons();
     }
 
     const fd = new FormData(annForm);
     try {
-      await apiRequest("/admin/announcements", {
+      const response = await apiRequest("/admin/announcements", {
         method: "POST",
         body: JSON.stringify({
           title: fd.get("title"),
           level: fd.get("level"),
-          expiresAt: fd.get("expiresAt") || null,
+          publishAt: fd.get("publishAt") ? new Date(fd.get("publishAt")).toISOString() : null,
+          expiresAt: fd.get("expiresAt") ? new Date(fd.get("expiresAt")).toISOString() : null,
+          targetCourse: fd.get("targetCourse") || null,
+          targetYearLevel: fd.get("targetYearLevel") || null,
           body: fd.get("body"),
         }),
       });
       annForm.reset();
-      showToast("Announcement published!");
+      showToast(response?.message || "Announcement saved.");
       await loadAnnouncements();
     } catch (err) {
       showToast(err.message, "error");
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.innerHTML = "<span>Publish Announcement</span>";
+        updatePreview();
       }
     }
   });
@@ -300,5 +458,5 @@ export async function initAdminAnnouncementsPage({ rootEl }) {
     }
   });
 
-  await loadAnnouncements();
+  await Promise.all([loadAnnouncements(), loadAudiences()]);
 }

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>try{if((localStorage.getItem("humanon_theme")||"light")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Activity Log — Humanon Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: "class" };</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/css/neumorphism.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <div id="admin-root" class="mx-auto max-w-6xl space-y-5">
+      <form id="activity-search" role="search" class="neu-card flex flex-wrap items-end gap-3 p-5">
+        <label class="flex min-w-0 flex-1 flex-col gap-1.5 text-xs font-bold sm:flex-none" for="activity-query">
+          Account username
+          <input id="activity-query" name="q" type="search" maxlength="100" placeholder="Admin or affected account"
+            class="neu-input w-full px-3.5 py-2 text-sm font-normal sm:w-72" />
+        </label>
+        <button type="submit" class="neu-btn px-4 py-2 text-sm font-bold disabled:opacity-50">Search</button>
+      </form>
+
+      <section class="neu-card space-y-4 p-5" aria-labelledby="activity-heading">
+        <h2 id="activity-heading" class="text-base font-extrabold">Account changes</h2>
+        <p id="activity-status" class="text-sm text-slate-500" role="status"></p>
+        <div id="activity-table-wrap" class="overflow-x-auto" hidden>
+          <table class="w-full min-w-[680px] text-left text-sm">
+            <thead class="border-b border-slate-400/30 text-xs text-slate-500">
+              <tr>
+                <th scope="col" class="p-3">Date and time</th>
+                <th scope="col" class="p-3">Admin</th>
+                <th scope="col" class="p-3">Affected account</th>
+                <th scope="col" class="p-3">Action</th>
+                <th scope="col" class="p-3">Change</th>
+                <th scope="col" class="p-3">Reason</th>
+              </tr>
+            </thead>
+            <tbody id="activity-rows"></tbody>
+          </table>
+        </div>
+        <nav class="flex items-center justify-between gap-3" aria-label="Activity log pages">
+          <button id="activity-previous" type="button" disabled class="neu-btn px-3.5 py-2 text-xs font-bold disabled:opacity-50">Previous</button>
+          <span id="activity-page" class="text-xs text-slate-500">Page 1</span>
+          <button id="activity-next" type="button" disabled class="neu-btn px-3.5 py-2 text-xs font-bold disabled:opacity-50">Next</button>
+        </nav>
+      </section>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initLayout } from "/js/layout.js";
+    import { initAdminActivityPage } from "/js/admin.js";
+
+    await initLayout({
+      title: "Activity Log",
+      subtitle: "Review administrator changes to account roles and access",
+      waitForData: true,
+      loadingText: "Loading activity...",
+    });
+
+    initAdminActivityPage({ rootEl: document.getElementById("admin-root") });
+  </script>
+</body>
+</html>
