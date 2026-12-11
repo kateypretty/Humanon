@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <script>try{if((localStorage.getItem("humanon_theme")||"light")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Support Inbox — Humanon</title>
+  <title>Support Inbox — Humanon Admin</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: "class" };</script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -12,22 +12,84 @@
 </head>
 <body>
   <div id="app-shell">
-    <section class="neu-card mx-auto max-w-5xl space-y-4 p-5" aria-labelledby="support-requests-heading">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="support-requests-heading" class="text-base font-extrabold">Student requests</h2>
-        <label class="flex items-center gap-2 text-sm font-semibold">
-          Status
-          <select id="support-filter" class="neu-input px-3 py-2 text-sm">
-            <option value="OPEN">Open</option>
-            <option value="RESOLVED">Resolved</option>
-            <option value="ALL">All</option>
-          </select>
-        </label>
+    <div class="mx-auto max-w-6xl space-y-4">
+      <!-- Compact KPI Strip -->
+      <div class="grid gap-3.5 sm:grid-cols-3">
+        <div class="neu-card flex items-center justify-between p-3.5 sm:p-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-500">Open Requests</p>
+            <p id="sup-open-count" class="mt-0.5 text-2xl font-extrabold">0</p>
+          </div>
+          <div class="neu-icon-well flex h-9 w-9 items-center justify-center text-amber-500">
+            <i data-lucide="inbox" class="h-4 w-4"></i>
+          </div>
+        </div>
+        <div class="neu-card flex items-center justify-between p-3.5 sm:p-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-500">Resolved</p>
+            <p id="sup-resolved-count" class="mt-0.5 text-2xl font-extrabold">0</p>
+          </div>
+          <div class="neu-icon-well flex h-9 w-9 items-center justify-center text-emerald-500">
+            <i data-lucide="check-circle-2" class="h-4 w-4"></i>
+          </div>
+        </div>
+        <div class="neu-card flex items-center justify-between p-3.5 sm:p-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Requests</p>
+            <p id="sup-total-count" class="mt-0.5 text-2xl font-extrabold">0</p>
+          </div>
+          <div class="neu-icon-well flex h-9 w-9 items-center justify-center">
+            <i data-lucide="life-buoy" class="h-4 w-4"></i>
+          </div>
+        </div>
       </div>
-        <p id="support-status" role="status" class="text-sm text-slate-500"></p>
-        <div id="support-tickets" class="space-y-3"></div>
-        <button id="support-more" type="button" class="neu-btn px-4 py-2 text-sm font-bold disabled:opacity-50" hidden>Load more</button>
-    </section>
+
+      <!-- Filter Bar -->
+      <div class="neu-card flex flex-wrap items-center justify-between gap-3 p-3.5 sm:p-4">
+        <div id="support-filter-pills" class="flex flex-wrap items-center gap-2">
+          <button type="button" data-support-status="OPEN" class="neu-pill active px-3.5 py-1.5 text-xs font-bold">Open</button>
+          <button type="button" data-support-status="RESOLVED" class="neu-pill px-3.5 py-1.5 text-xs font-bold">Resolved</button>
+          <button type="button" data-support-status="ALL" class="neu-pill px-3.5 py-1.5 text-xs font-bold">All</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="support-search" type="search" placeholder="Search student or issue..."
+            class="neu-input w-full px-3.5 py-1.5 text-xs sm:w-64" />
+          <button id="export-support-csv-btn" type="button" class="neu-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold">
+            <i data-lucide="download" class="h-3.5 w-3.5"></i>
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact Tickets List -->
+      <section class="neu-card space-y-3 p-4 sm:p-5" aria-labelledby="support-requests-heading">
+        <div class="flex items-center justify-between border-b border-slate-300/20 pb-2.5">
+          <div>
+            <h2 id="support-requests-heading" class="text-base font-extrabold tracking-tight">Student Requests</h2>
+            <p class="text-[11px] text-slate-500">Select any request to open the discussion thread</p>
+          </div>
+        </div>
+        <p id="support-status" role="status" class="text-xs text-slate-500"></p>
+        <div id="support-tickets" class="space-y-2.5 transition-opacity duration-150"></div>
+        <button id="support-more" type="button" class="neu-btn px-4 py-2 text-xs font-bold disabled:opacity-50" hidden>Load more</button>
+      </section>
+    </div>
+  </div>
+
+  <!-- Ticket Discussion Modal -->
+  <div id="support-thread-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+    <div id="support-thread-modal-panel" class="neu-modal-panel flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden p-5 sm:p-6"></div>
+  </div>
+
+  <!-- Photo Lightbox Modal -->
+  <div id="support-lightbox-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs">
+    <div class="neu-modal-panel relative max-h-[90vh] max-w-3xl p-4">
+      <button id="support-lightbox-close" type="button" class="neu-btn absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-xl" aria-label="Close preview">
+        <i data-lucide="x" class="h-4 w-4"></i>
+      </button>
+      <img id="support-lightbox-img" src="" alt="Full attachment preview" class="max-h-[82vh] w-auto rounded-xl object-contain" />
+    </div>
   </div>
 
   <script type="module">

@@ -12,27 +12,156 @@
 </head>
 <body>
   <div id="app-shell">
-    <div class="mx-auto grid max-w-6xl items-start gap-5 lg:grid-cols-5">
-      <form id="support-form" class="neu-card space-y-4 p-5 lg:col-span-2">
-        <h2 class="text-base font-extrabold">Report an issue</h2>
-        <label class="block space-y-1.5 text-sm font-semibold">
-          <span>Subject</span>
-          <input name="subject" required maxlength="120" class="neu-input w-full px-3 py-2 text-sm font-normal" />
-        </label>
-        <label class="block space-y-1.5 text-sm font-semibold">
-          <span>What happened?</span>
-          <textarea name="description" rows="5" required maxlength="2000"
-            class="neu-input w-full px-3 py-2 text-sm font-normal"></textarea>
-        </label>
-        <button type="submit" class="neu-btn-primary px-4 py-2 text-sm font-bold disabled:opacity-50">Send request</button>
-      </form>
+    <div class="mx-auto max-w-6xl space-y-4">
+      <!-- Compact KPI Strip -->
+      <div class="grid gap-3.5 sm:grid-cols-3">
+        <div class="neu-card flex items-center justify-between p-3.5 sm:p-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Requests</p>
+            <p id="sup-total-count" class="mt-0.5 text-2xl font-extrabold">0</p>
+          </div>
+          <div class="neu-icon-well flex h-9 w-9 items-center justify-center">
+            <i data-lucide="life-buoy" class="h-4 w-4"></i>
+          </div>
+        </div>
+        <div class="neu-card flex items-center justify-between p-3.5 sm:p-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-500">Open</p>
+            <p id="sup-open-count" class="mt-0.5 text-2xl font-extrabold">0</p>
+          </div>
+          <div class="neu-icon-well flex h-9 w-9 items-center justify-center text-amber-500">
+            <i data-lucide="clock" class="h-4 w-4"></i>
+          </div>
+        </div>
+        <div class="neu-card flex items-center justify-between p-3.5 sm:p-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-500">Resolved</p>
+            <p id="sup-resolved-count" class="mt-0.5 text-2xl font-extrabold">0</p>
+          </div>
+          <div class="neu-icon-well flex h-9 w-9 items-center justify-center text-emerald-500">
+            <i data-lucide="check-circle-2" class="h-4 w-4"></i>
+          </div>
+        </div>
+      </div>
 
-      <section class="neu-card space-y-4 p-5 lg:col-span-3" aria-labelledby="support-requests-heading">
-        <h2 id="support-requests-heading" class="text-base font-extrabold">My requests</h2>
-        <p id="support-status" role="status" class="text-sm text-slate-500"></p>
-        <div id="support-tickets" class="space-y-3"></div>
-        <button id="support-more" type="button" class="neu-btn px-4 py-2 text-sm font-bold disabled:opacity-50" hidden>Load more</button>
-      </section>
+      <div class="grid items-start gap-5 lg:grid-cols-5">
+        <!-- Left: Send a Support Request -->
+        <form id="support-form" class="neu-card space-y-3.5 p-5 lg:col-span-2" novalidate>
+          <div class="border-b border-slate-300/20 pb-3">
+            <h2 class="text-base font-extrabold tracking-tight">Send a Support Request</h2>
+            <p class="mt-0.5 text-xs text-slate-500">Report a problem, ask a question, or share a suggestion</p>
+          </div>
+
+          <div id="support-form-error" class="hidden rounded-xl bg-rose-500/15 px-3.5 py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400"></div>
+
+          <div class="neu-inset space-y-2 p-3">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Quick Topic</p>
+            <div id="support-topic-pills" class="flex flex-wrap gap-1.5">
+              <button type="button" data-topic="Bug Report" class="neu-pill px-2.5 py-1 text-[11px] font-bold">Bug Report</button>
+              <button type="button" data-topic="Account Help" class="neu-pill px-2.5 py-1 text-[11px] font-bold">Account Help</button>
+              <button type="button" data-topic="Tasks & Subjects" class="neu-pill px-2.5 py-1 text-[11px] font-bold">Tasks &amp; Subjects</button>
+              <button type="button" data-topic="Suggestion" class="neu-pill px-2.5 py-1 text-[11px] font-bold">Suggestion</button>
+              <button type="button" data-topic="Feedback" class="neu-pill px-2.5 py-1 text-[11px] font-bold">Feedback</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="mb-1 flex items-center justify-between">
+              <label for="support-subject" class="text-xs font-bold uppercase tracking-wider text-slate-500">Subject</label>
+              <span id="support-subj-count" class="text-[10px] font-semibold text-slate-400">0 / 120</span>
+            </div>
+            <input id="support-subject" name="subject" required maxlength="120" class="neu-input w-full px-3.5 py-2 text-sm" />
+          </div>
+
+          <div>
+            <div class="mb-1 flex items-center justify-between">
+              <label for="support-desc" class="text-xs font-bold uppercase tracking-wider text-slate-500">What happened?</label>
+              <span id="support-desc-count" class="text-[10px] font-semibold text-slate-400">0 / 2000</span>
+            </div>
+            <textarea id="support-desc" name="description" rows="4" required maxlength="2000"
+              placeholder="Describe the issue or question clearly..."
+              class="neu-input w-full px-3.5 py-2 text-sm"></textarea>
+          </div>
+
+          <!-- Optional Photo Attachment (Icon Upload + Close Icon on Image) -->
+          <div class="neu-inset space-y-2.5 p-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Photo Attachment (Optional)</span>
+              <label for="support-photo-input" title="Upload photo" aria-label="Upload photo"
+                class="neu-btn inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl">
+                <i data-lucide="image-plus" class="h-4 w-4"></i>
+              </label>
+            </div>
+            <input id="support-photo-input" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+            <div id="support-photo-preview-wrap" class="hidden pt-1">
+              <div class="relative inline-block">
+                <img id="support-photo-preview" src="" alt="Uploaded screenshot"
+                  class="max-h-28 rounded-xl border border-slate-300/20 object-contain shadow-xs" />
+                <button id="support-photo-remove" type="button" title="Remove photo" aria-label="Remove photo"
+                  class="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full border border-white/80 bg-slate-900/90 text-white shadow-md transition hover:bg-rose-600">
+                  <i data-lucide="x" class="h-3.5 w-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="neu-btn-primary inline-flex w-full items-center justify-center gap-2 py-2.5 text-sm font-bold disabled:opacity-50">
+            <i data-lucide="send" class="h-4 w-4"></i>
+            <span>Send Request</span>
+          </button>
+        </form>
+
+        <!-- Right: Compact My Requests List -->
+        <section class="neu-card space-y-3.5 p-5 lg:col-span-3" aria-labelledby="support-requests-heading">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300/20 pb-3">
+            <div>
+              <h2 id="support-requests-heading" class="text-base font-extrabold tracking-tight">My Requests</h2>
+              <p class="mt-0.5 text-xs text-slate-500">Click any request to view replies and continue chatting</p>
+            </div>
+            <input id="support-search" type="search" placeholder="Search my requests..."
+              class="neu-input w-full px-3.5 py-1.5 text-xs sm:w-52" />
+          </div>
+
+          <div id="support-filter-pills" class="flex flex-wrap items-center gap-2">
+            <button type="button" data-support-status="ALL" class="neu-pill active px-3.5 py-1 text-xs font-bold">All (0)</button>
+            <button type="button" data-support-status="OPEN" class="neu-pill px-3.5 py-1 text-xs font-bold">Open (0)</button>
+            <button type="button" data-support-status="RESOLVED" class="neu-pill px-3.5 py-1 text-xs font-bold">Resolved (0)</button>
+          </div>
+
+          <p id="support-status" role="status" class="text-xs text-slate-500"></p>
+          <div id="support-tickets" class="space-y-2.5 transition-opacity duration-150"></div>
+          <button id="support-more" type="button" class="neu-btn px-4 py-2 text-xs font-bold disabled:opacity-50" hidden>Load more</button>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ticket Discussion Modal -->
+  <div id="support-thread-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+    <div id="support-thread-modal-panel" class="neu-modal-panel flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden p-5 sm:p-6"></div>
+  </div>
+
+  <!-- Success Modal on Support Submission -->
+  <div id="support-success-modal" class="fixed inset-0 z-[55] hidden items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs">
+    <div class="neu-modal-panel w-full max-w-sm p-6 text-center space-y-4">
+      <div class="neu-icon-well mx-auto flex h-12 w-12 items-center justify-center text-emerald-500">
+        <i data-lucide="check-circle-2" class="h-6 w-6"></i>
+      </div>
+      <div>
+        <h3 class="text-lg font-extrabold tracking-tight">Request Submitted!</h3>
+        <p id="support-success-msg" class="mt-1 text-xs text-slate-500">Your support request has been sent to the Admin team.</p>
+      </div>
+      <button id="support-success-ok" type="button" class="neu-btn-primary w-full py-2.5 text-xs font-bold">OK, Got It</button>
+    </div>
+  </div>
+
+  <!-- Photo Lightbox Modal -->
+  <div id="support-lightbox-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs">
+    <div class="neu-modal-panel relative max-h-[90vh] max-w-3xl p-4">
+      <button id="support-lightbox-close" type="button" class="neu-btn absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-xl" aria-label="Close preview">
+        <i data-lucide="x" class="h-4 w-4"></i>
+      </button>
+      <img id="support-lightbox-img" src="" alt="Full attachment preview" class="max-h-[82vh] w-auto rounded-xl object-contain" />
     </div>
   </div>
 

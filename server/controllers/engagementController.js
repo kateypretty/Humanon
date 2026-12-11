@@ -25,28 +25,97 @@ exports.getEngagement = async (req, res) => {
     start.setUTCHours(0, 0, 0, 0);
     start.setUTCDate(start.getUTCDate() - Number(days) + 1);
 
-    const [tasks, sessions] = await Promise.all([
+    const [totalStudents, taskDays, sessionDays, completedTaskRows, focusSessionRows] = await Promise.all([
+      User.count({ where: { role: "STUDENT" } }),
       activityDays(Task, start, now, { status: "COMPLETED" }),
       activityDays(StudySession, start, now, { mode: "FOCUS" }),
+      Task.findAll({
+        attributes: ["id", "userId", "completedAt"],
+        where: { status: "COMPLETED", completedAt: { [Op.between]: [start, now] } },
+        include: [{ model: User, attributes: ["id", "name", "firstName", "lastName", "username", "profilePicture"], where: { role: "STUDENT" } }],
+      }),
+      StudySession.findAll({
+        attributes: ["id", "userId", "durationMinutes", "completedAt"],
+        where: { mode: "FOCUS", completedAt: { [Op.between]: [start, now] } },
+        include: [{ model: User, attributes: ["id", "name", "firstName", "lastName", "username", "profilePicture"], where: { role: "STUDENT" } }],
+      }),
     ]);
 
     const daily = new Map();
     for (const date = new Date(start); date <= now; date.setUTCDate(date.getUTCDate() + 1)) {
       const day = date.toISOString().slice(0, 10);
-      daily.set(day, { day, taskStudents: 0, focusStudents: 0 });
+      daily.set(day, { day, taskStudents: 0, focusStudents: 0, completedTasksCount: 0, focusMinutes: 0 });
     }
 
-    for (const activity of tasks) daily.get(activity.day).taskStudents++;
-    for (const activity of sessions) daily.get(activity.day).focusStudents++;
+    for (const activity of taskDays) {
+      if (daily.has(activity.day)) daily.get(activity.day).taskStudents++;
+    }
+    for (const activity of sessionDays) {
+      if (daily.has(activity.day)) daily.get(activity.day).focusStudents++;
+    }
 
-    const taskStudents = new Set(tasks.map((activity) => activity.userId));
-    const focusStudents = new Set(sessions.map((activity) => activity.userId));
+    const studentStats = new Map();
+    const ensureStudent = (u) => {
+      if (!u) return null;
+      const key = String(u.id);
+      if (!studentStats.has(key)) {
+        const displayName = [u.firstName, u.lastName].filter(Boolean).join(" ") || u.name || u.username;
+        studentStats.set(key, {
+          id: u.id,
+          name: displayName,
+          username: u.username,
+          profilePicture: u.profilePicture || "",
+          completedTasks: 0,
+          focusMinutes: 0,
+          lastActiveAt: null,
+        });
+      }
+      return studentStats.get(key);
+    };
+
+    for (const t of completedTaskRows) {
+      const dayKey = new Date(t.completedAt).toISOString().slice(0, 10);
+      if (daily.has(dayKey)) daily.get(dayKey).completedTasksCount++;
+      const st = ensureStudent(t.User);
+      if (st) {
+        st.completedTasks++;
+        if (!st.lastActiveAt || new Date(t.completedAt) > new Date(st.lastActiveAt)) {
+          st.lastActiveAt = t.completedAt;
+        }
+      }
+    }
+
+    let totalFocusMinutes = 0;
+    for (const s of focusSessionRows) {
+      const mins = Number(s.durationMinutes || 0);
+      totalFocusMinutes += mins;
+      const dayKey = new Date(s.completedAt).toISOString().slice(0, 10);
+      if (daily.has(dayKey)) daily.get(dayKey).focusMinutes += mins;
+      const st = ensureStudent(s.User);
+      if (st) {
+        st.focusMinutes += mins;
+        if (!st.lastActiveAt || new Date(s.completedAt) > new Date(st.lastActiveAt)) {
+          st.lastActiveAt = s.completedAt;
+        }
+      }
+    }
+
+    const taskStudents = new Set(taskDays.map((activity) => activity.userId));
+    const focusStudents = new Set(sessionDays.map((activity) => activity.userId));
+    const topStudents = [...studentStats.values()]
+      .sort((a, b) => (b.focusMinutes + b.completedTasks * 15) - (a.focusMinutes + a.completedTasks * 15))
+      .slice(0, 8);
+
     return res.json({
       data: {
+        totalStudents,
         taskStudents: taskStudents.size,
         focusStudents: focusStudents.size,
         engagedStudents: new Set([...taskStudents, ...focusStudents]).size,
+        totalCompletedTasks: completedTaskRows.length,
+        totalFocusMinutes,
         daily: [...daily.values()],
+        topStudents,
       },
     });
   } catch (err) {

@@ -4,58 +4,124 @@
   <meta charset="UTF-8" />
   <script>try{if((localStorage.getItem("humanon_theme")||"light")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Student Engagement — Humanon</title>
+  <title>Student Engagement — Humanon Admin</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: "class" };</script>
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="/css/neumorphism.css" />
 </head>
 <body>
   <div id="app-shell">
-    <div class="mx-auto max-w-6xl space-y-5">
-      <div class="neu-card flex flex-wrap items-center justify-between gap-3 p-5">
-        <p class="text-sm text-slate-500">Activity is grouped by UTC date, including today.</p>
-        <label class="flex items-center gap-2 text-sm font-semibold">
-          Date range
-          <select id="engagement-days" class="neu-input px-3 py-2 text-sm">
-            <option value="7">Last 7 days</option>
-            <option value="30">Last 30 days</option>
-          </select>
-        </label>
+    <div id="admin-root" class="mx-auto max-w-6xl space-y-5">
+      <!-- Top Controls: Date Range Pills + Export CSV -->
+      <div class="neu-card flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center gap-2" id="engagement-range-pills">
+          <button type="button" data-days="7" class="neu-pill active px-4 py-1.5 text-xs font-bold">Last 7 Days</button>
+          <button type="button" data-days="30" class="neu-pill px-4 py-1.5 text-xs font-bold">Last 30 Days</button>
+        </div>
+
+        <button id="export-engagement-csv-btn" type="button" class="neu-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold">
+          <i data-lucide="download" class="h-3.5 w-3.5"></i>
+          <span>Export CSV</span>
+        </button>
       </div>
 
-      <p id="engagement-status" role="status" class="text-sm text-slate-500"></p>
-      <div id="engagement-results" class="space-y-5" hidden>
-        <dl class="grid gap-4 sm:grid-cols-3">
-          <div class="neu-card p-5">
-            <dt class="text-sm text-slate-500">Students with either activity</dt>
-            <dd id="engagement-either" class="mt-2 text-2xl font-extrabold"></dd>
-          </div>
-          <div class="neu-card p-5">
-            <dt class="text-sm text-slate-500">Students who completed tasks</dt>
-            <dd id="engagement-tasks" class="mt-2 text-2xl font-extrabold"></dd>
-          </div>
-          <div class="neu-card p-5">
-            <dt class="text-sm text-slate-500">Students who logged focus time</dt>
-            <dd id="engagement-focus" class="mt-2 text-2xl font-extrabold"></dd>
-          </div>
-        </dl>
+      <p id="engagement-status" role="status" class="text-xs font-semibold text-slate-500"></p>
 
-        <section class="neu-card p-5">
-          <h2 id="daily-engagement-heading" class="mb-3 text-base font-extrabold">Daily activity</h2>
-          <div class="overflow-x-auto">
-            <table aria-labelledby="daily-engagement-heading" class="w-full min-w-[360px] text-left text-sm">
-              <thead>
-                <tr class="border-b border-slate-400/30 text-slate-500">
-                  <th scope="col" class="p-2.5">Date</th>
-                  <th scope="col" class="p-2.5">Students who completed tasks</th>
-                  <th scope="col" class="p-2.5">Students who logged focus time</th>
-                </tr>
-              </thead>
-              <tbody id="engagement-daily"></tbody>
-            </table>
+      <div id="engagement-results" class="space-y-5 transition-opacity duration-150" hidden>
+        <!-- 4 KPI Cards -->
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="neu-card flex items-center justify-between p-5">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Engaged Students</p>
+              <p id="engagement-either" class="mt-1.5 text-2xl font-extrabold">0</p>
+              <p id="engagement-either-sub" class="mt-1 text-[11px] text-slate-500">0% of students</p>
+            </div>
+            <div class="neu-icon-well flex h-11 w-11 items-center justify-center">
+              <i data-lucide="users" class="h-5 w-5"></i>
+            </div>
           </div>
-        </section>
+
+          <div class="neu-card flex items-center justify-between p-5">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-500">Tasks Completed</p>
+              <p id="engagement-tasks" class="mt-1.5 text-2xl font-extrabold">0</p>
+              <p id="engagement-tasks-sub" class="mt-1 text-[11px] text-slate-500">By 0 student(s)</p>
+            </div>
+            <div class="neu-icon-well flex h-11 w-11 items-center justify-center text-emerald-500">
+              <i data-lucide="check-circle-2" class="h-5 w-5"></i>
+            </div>
+          </div>
+
+          <div class="neu-card flex items-center justify-between p-5">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Study Time</p>
+              <p id="engagement-focus" class="mt-1.5 text-2xl font-extrabold">0m</p>
+              <p id="engagement-focus-sub" class="mt-1 text-[11px] text-slate-500">By 0 student(s)</p>
+            </div>
+            <div class="neu-icon-well flex h-11 w-11 items-center justify-center">
+              <i data-lucide="timer" class="h-5 w-5"></i>
+            </div>
+          </div>
+
+          <div class="neu-card flex items-center justify-between p-5">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Avg. Study / Day</p>
+              <p id="engagement-avg" class="mt-1.5 text-2xl font-extrabold">0m</p>
+              <p id="engagement-avg-sub" class="mt-1 text-[11px] text-slate-500">Across active days</p>
+            </div>
+            <div class="neu-icon-well flex h-11 w-11 items-center justify-center">
+              <i data-lucide="trending-up" class="h-5 w-5"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Activity Chart -->
+        <div class="neu-card p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold tracking-tight">Daily Study & Task Activity</h2>
+              <p class="mt-0.5 text-xs text-slate-500">Study minutes logged and tasks completed per day</p>
+            </div>
+          </div>
+          <div class="mt-4 h-64">
+            <canvas id="engagement-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Top Active Students + Daily Breakdown Table -->
+        <div class="grid gap-5 lg:grid-cols-5">
+          <section class="neu-card space-y-4 p-5 lg:col-span-2">
+            <div>
+              <h2 class="text-base font-extrabold tracking-tight">Most Active Students</h2>
+              <p class="mt-0.5 text-xs text-slate-500">Students who studied or finished tasks in this period</p>
+            </div>
+            <div id="engagement-top-students" class="space-y-3"></div>
+          </section>
+
+          <section class="neu-card p-5 lg:col-span-3">
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <div>
+                <h2 id="daily-engagement-heading" class="text-base font-extrabold tracking-tight">Daily Breakdown</h2>
+                <p class="mt-0.5 text-xs text-slate-500">Day-by-day summary of student activity</p>
+              </div>
+            </div>
+            <div class="overflow-x-auto max-h-[380px] overflow-y-auto">
+              <table aria-labelledby="daily-engagement-heading" class="w-full min-w-[460px] text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-300/20 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    <th scope="col" class="p-2.5">Date</th>
+                    <th scope="col" class="p-2.5">Tasks Done</th>
+                    <th scope="col" class="p-2.5">Study Time</th>
+                    <th scope="col" class="p-2.5">Active Students</th>
+                  </tr>
+                </thead>
+                <tbody id="engagement-daily" class="divide-y divide-slate-300/15"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   </div>

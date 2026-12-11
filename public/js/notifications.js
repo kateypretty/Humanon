@@ -3,6 +3,9 @@ import { applyDataColors, escapeHtml, formatDueDate, formatTimeUntil, showToast 
 import { finishPageLoad, refreshNotificationBadge } from "./layout.js";
 
 function renderBadge(n) {
+  if (n.type === "SUPPORT_RESOLVED" || n.type === "SUPPORT_REPLY") {
+    return `<span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">SUPPORT REPLY</span>`;
+  }
   if (n.type === "ANNOUNCEMENT") {
     const lvl = n.level || "INFO";
     const cls =
@@ -25,22 +28,37 @@ export function initNotificationsPage({ containerEl, metaEl, tabsEl, markAllBtn,
   let loadVersion = 0;
 
   function renderNotifications(res) {
-    let items = res?.data || [];
+    const rawItems = res?.data || [];
+    const activeItems = rawItems.filter((n) => !n.isDismissed);
+    const unreadItems = activeItems.filter((n) => !n.isRead);
+    const annItems = activeItems.filter((n) => n.type === "ANNOUNCEMENT");
+    const dismissedItems = rawItems.filter((n) => n.isDismissed);
+
+    const notifTabLabels = {
+      ALL: `Active (${activeItems.length})`,
+      UNREAD: `Unread (${unreadItems.length})`,
+      ANNOUNCEMENTS: `Announcements (${annItems.length})`,
+      DISMISSED: `Dismissed (${dismissedItems.length})`,
+    };
+    tabsEl?.querySelectorAll("[data-notif-tab]").forEach((btn) => {
+      if (notifTabLabels[btn.dataset.notifTab]) btn.textContent = notifTabLabels[btn.dataset.notifTab];
+    });
 
     if (metaEl) {
       const unread = Number(res?.unreadCount || 0);
       metaEl.textContent = `${unread} unread alert${unread === 1 ? "" : "s"}`;
     }
 
-    if (activeTab === "UNREAD") items = items.filter((n) => !n.isRead && !n.isDismissed);
-    else if (activeTab === "ANNOUNCEMENTS") items = items.filter((n) => n.type === "ANNOUNCEMENT" && !n.isDismissed);
-    else if (activeTab === "DISMISSED") items = items.filter((n) => n.isDismissed);
+    let items = activeItems;
+    if (activeTab === "UNREAD") items = unreadItems;
+    else if (activeTab === "ANNOUNCEMENTS") items = annItems;
+    else if (activeTab === "DISMISSED") items = dismissedItems;
 
     containerEl.innerHTML = items.length
       ? items
           .map((n) => {
             const subtitle =
-              n.type === "ANNOUNCEMENT"
+              n.type === "ANNOUNCEMENT" || n.type === "SUPPORT_RESOLVED" || n.type === "SUPPORT_REPLY"
                 ? n.message
                 : `${n.taskType || "TASK"} • ${n.dueDate ? `${formatDueDate(n.dueDate)} (${formatTimeUntil(n.dueDate)})` : ""}`;
 
@@ -79,8 +97,7 @@ export function initNotificationsPage({ containerEl, metaEl, tabsEl, markAllBtn,
   async function loadNotifications() {
     const version = ++loadVersion;
     try {
-      const includeDismissed = activeTab === "DISMISSED";
-      const res = await apiRequest("/notifications" + (includeDismissed ? "?includeDismissed=true" : ""));
+      const res = await apiRequest("/notifications?includeDismissed=true");
       if (version === loadVersion) renderNotifications(res);
     } catch (err) {
       if (version === loadVersion) {

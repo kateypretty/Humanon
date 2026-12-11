@@ -11,7 +11,16 @@ router.use(verifyToken, requireAdmin);
 router.get("/overview", adminCtrl.getOverview);
 router.get("/activity", adminCtrl.getActivity);
 router.get("/engagement", engagement.getEngagement);
+router.get("/reports", adminCtrl.getReports);
+
+router.get("/notifications", adminCtrl.getAdminNotifications);
+router.patch("/notifications/read-all", adminCtrl.markAllAdminNotifsRead);
+router.post("/notifications/restore-dismissed", adminCtrl.restoreAdminNotifs);
+router.patch("/notifications/:id/read", adminCtrl.markAdminNotifRead);
+router.patch("/notifications/:id/dismiss", adminCtrl.dismissAdminNotif);
+
 router.get("/support", support.getAdminTickets);
+router.post("/support/:id/reply", support.replyAsAdmin);
 router.patch("/support/:id/resolve", support.resolveTicket);
 router.get("/users", adminCtrl.getUsers);
 router.patch("/users/:id/status", adminCtrl.updateUserStatus);

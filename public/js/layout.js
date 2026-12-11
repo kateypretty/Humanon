@@ -1,5 +1,6 @@
 import { apiRequest, getToken, getUser, logout, setAuth } from "./api.js";
 import { escapeHtml, formatDueDate } from "./dom.js";
+import { initFocusBackgroundWatcher } from "./focusWatcher.js";
 import { initTaskModal } from "./taskModal.js";
 import { applyTheme, getSavedTheme, toggleTheme } from "./theme.js";
 
@@ -12,22 +13,24 @@ const STUDENT_NAV = [
   { href: "/focus.html", label: "Focus Timer", icon: "timer" },
   { href: "/analytics.html", label: "Analytics", icon: "bar-chart-3" },
   { href: "/calendar.html", label: "Calendar", icon: "calendar" },
-  { href: "/notifications.html", label: "Notifications", icon: "bell", hasBadge: true },
-  { href: "/support.html", label: "Student Support", icon: "circle-help" },
+  { href: "/support.html", label: "Student Support", icon: "circle-help", hasStudentSupportBadge: true },
 ];
 
 const ADMIN_NAV = [
-  { href: "/admin.html", label: "Admin Overview", icon: "shield-check" },
+  { href: "/admin.html", label: "Dashboard", icon: "layout-dashboard" },
   { href: "/admin-users.html", label: "User Management", icon: "users" },
   { href: "/admin-engagement.html", label: "Student Engagement", icon: "bar-chart-3" },
   { href: "/admin-announcements.html", label: "Announcements", icon: "megaphone" },
-  { href: "/admin-support.html", label: "Support Inbox", icon: "inbox" },
+  { href: "/admin-support.html", label: "Support Inbox", icon: "inbox", hasSupportBadge: true },
   { href: "/admin-activity.html", label: "Activity Log", icon: "history" },
-  { href: "/profile.html", label: "My Profile", icon: "user" },
+  { href: "/admin-reports.html", label: "Reports", icon: "file-bar-chart-2" },
 ];
 
-const STUDENT_ONLY_PATHS = new Set(STUDENT_NAV.map((n) => n.href));
-const ADMIN_ONLY_PATHS = new Set(ADMIN_NAV.map((item) => item.href).filter((href) => href !== "/profile.html"));
+const STUDENT_ONLY_PATHS = new Set([...STUDENT_NAV.map((n) => n.href), "/notifications.html"]);
+const ADMIN_ONLY_PATHS = new Set([
+  ...ADMIN_NAV.map((item) => item.href),
+  "/admin-notifications.html",
+]);
 
 // Sync theme immediately so light/dark variables apply on frame 0
 applyTheme(getSavedTheme());
@@ -125,22 +128,43 @@ function renderAnnouncementBanner(ann) {
 
 export async function refreshNotificationBadge() {
   const user = getUser();
-  if (user.role === "ADMIN") return;
+  if (user.role === "ADMIN") {
+    try {
+      const res = await apiRequest("/admin/notifications");
+      const openSupport = Number(res?.openSupportCount || 0);
+      const unread = Number(res?.unreadCount || 0);
+
+      const supportBadge = document.getElementById("nav-support-badge");
+      const supportDotCollapsed = document.getElementById("nav-support-dot-collapsed");
+      const headerDot = document.getElementById("header-notif-dot");
+
+      if (supportBadge) {
+        supportBadge.textContent = openSupport > 99 ? "99+" : String(openSupport);
+        supportBadge.classList.toggle("hidden", openSupport === 0);
+      }
+      if (supportDotCollapsed) supportDotCollapsed.classList.toggle("hidden", openSupport === 0);
+      if (headerDot) headerDot.classList.toggle("hidden", unread === 0);
+      return res;
+    } catch {
+      return null;
+    }
+  }
 
   try {
     const res = await apiRequest("/notifications");
     const items = res?.data || [];
     const unread = Number(res?.unreadCount ?? items.filter((n) => !n.isRead && !n.isDismissed).length);
 
-    const navBadge = document.getElementById("nav-notif-badge");
-    const collapsedDot = document.getElementById("nav-notif-dot-collapsed");
+    const unreadSupport = Number(res?.unreadSupportCount || 0);
+    const supportBadge = document.getElementById("nav-student-support-badge");
+    const supportDotCollapsed = document.getElementById("nav-student-support-dot-collapsed");
     const headerDot = document.getElementById("header-notif-dot");
 
-    if (navBadge) {
-      navBadge.textContent = unread > 9 ? "9+" : String(unread);
-      navBadge.classList.toggle("hidden", unread === 0);
+    if (supportBadge) {
+      supportBadge.textContent = unreadSupport > 9 ? "9+" : String(unreadSupport);
+      supportBadge.classList.toggle("hidden", unreadSupport === 0);
     }
-    if (collapsedDot) collapsedDot.classList.toggle("hidden", unread === 0);
+    if (supportDotCollapsed) supportDotCollapsed.classList.toggle("hidden", unreadSupport === 0);
     if (headerDot) headerDot.classList.toggle("hidden", unread === 0);
 
     const latestAnn = items.find((n) => n.type === "ANNOUNCEMENT" && !n.isDismissed && !n.isRead);
@@ -247,21 +271,24 @@ export async function initLayout({
               <span class="sidebar-label truncate">${item.label}</span>
             </span>
             ${
-              item.hasBadge
-                ? `<span id="nav-notif-badge" class="sidebar-label hidden rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">0</span>
-                   <span id="nav-notif-dot-collapsed" class="collapsed-only-dot hidden absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-rose-500"></span>`
+              item.hasStudentSupportBadge
+                ? `<span id="nav-student-support-badge" class="sidebar-label hidden rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">0</span>
+                   <span id="nav-student-support-dot-collapsed" class="collapsed-only-dot hidden absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-rose-500"></span>`
+                : item.hasSupportBadge
+                ? `<span id="nav-support-badge" class="sidebar-label hidden rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">0</span>
+                   <span id="nav-support-dot-collapsed" class="collapsed-only-dot hidden absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-rose-500"></span>`
                 : ""
             }
           </a>`;
       })
       .join("");
 
-  const headerRightControls = isAdmin
-    ? `<a href="/admin-announcements.html" class="neu-nav-trigger neu-btn-primary inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold">
-         <i data-lucide="megaphone" class="h-4 w-4"></i>
-         <span class="hidden sm:inline">New Announcement</span>
-       </a>`
-    : "";
+  const notifHref = isAdmin ? "/admin-notifications.html" : "/notifications.html";
+  const headerRightControls = `
+    <a href="${notifHref}" title="Notifications" aria-label="Notifications" class="neu-nav-trigger neu-btn relative flex h-10 w-10 items-center justify-center rounded-2xl">
+      <i data-lucide="bell" class="h-[18px] w-[18px]"></i>
+      <span id="header-notif-dot" class="hidden absolute top-2 right-2 h-2 w-2 rounded-full bg-rose-500"></span>
+    </a>`;
 
   const appShell = document.getElementById("app-shell");
   const pageContent = appShell.innerHTML;
@@ -344,8 +371,8 @@ export async function initLayout({
             <div class="relative">
               <button id="user-menu-btn" type="button" aria-expanded="false" aria-haspopup="true"
                 class="neu-btn flex items-center gap-2 py-1.5 pr-3 pl-1.5 text-left">
-                ${avatarMarkup}
-                <span class="hidden text-xs font-bold sm:inline">${escapeHtml(user.username || (isAdmin ? "Admin" : "Student"))}</span>
+                <span id="header-user-avatar">${avatarMarkup}</span>
+                <span id="header-user-name" class="hidden text-xs font-bold sm:inline">${escapeHtml(user.username || (isAdmin ? "Admin" : "Student"))}</span>
                 <i data-lucide="chevron-down" class="h-3.5 w-3.5 text-slate-400"></i>
               </button>
 
@@ -391,6 +418,9 @@ export async function initLayout({
         else if (typeof onTaskCreated === "function") onTaskCreated();
       },
     });
+    if (currentPath !== "/focus.html") {
+      initFocusBackgroundWatcher();
+    }
   }
 
   if (window.lucide) window.lucide.createIcons();
@@ -470,12 +500,22 @@ export async function initLayout({
   });
   document.getElementById("dropdown-logout-btn")?.addEventListener("click", logout);
 
-  if (!isAdmin) {
-    refreshNotificationBadge();
-    setInterval(async () => {
-      if (document.visibilityState !== "visible") return;
-      const notifications = await refreshNotificationBadge();
-      if (notifications) onNotificationsRefreshed?.(notifications);
-    }, 60_000);
-  }
+  refreshNotificationBadge();
+  setInterval(async () => {
+    if (document.visibilityState !== "visible") return;
+    const notifications = await refreshNotificationBadge();
+    if (notifications) onNotificationsRefreshed?.(notifications);
+  }, 30_000);
+}
+export function syncHeaderUserUi() {
+  const user = getUser();
+  const isAdmin = user.role === "ADMIN";
+  const initialAvatar = escapeHtml((user.firstName || user.name || user.username || "U")[0].toUpperCase());
+  const avatarMarkup = user.profilePicture
+    ? `<img src="${escapeHtml(user.profilePicture)}" alt="Avatar" class="h-7 w-7 rounded-xl object-cover" />`
+    : `<span class="neu-btn-primary flex h-7 w-7 items-center justify-center rounded-xl text-xs font-extrabold">${initialAvatar}</span>`;
+  const avatarWrap = document.getElementById("header-user-avatar");
+  const nameWrap = document.getElementById("header-user-name");
+  if (avatarWrap) avatarWrap.innerHTML = avatarMarkup;
+  if (nameWrap) nameWrap.textContent = user.username || (isAdmin ? "Admin" : "Student");
 }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <script>try{if((localStorage.getItem("humanon_theme")||"light")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Profile — Humanon</title>
+  <title>My Profile &mdash; Humanon</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: "class" };</script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -18,7 +18,7 @@
       <form id="profile-form" class="grid gap-6 lg:grid-cols-5" novalidate>
         <!-- Left Column: Identity Card -->
         <div class="space-y-5 lg:col-span-2">
-          <div class="neu-card flex flex-col items-center p-6 text-center space-y-4">
+          <div class="neu-card flex flex-col items-center space-y-4 p-6 text-center">
             <div class="neu-inset relative flex h-28 w-28 items-center justify-center rounded-3xl p-1.5">
               <div id="profile-avatar" class="neu-btn-primary flex h-full w-full items-center justify-center rounded-2xl text-3xl font-extrabold">U</div>
               <img id="profile-avatar-img" src="" alt="Profile Photo" class="hidden h-full w-full rounded-2xl object-cover" />
@@ -26,10 +26,10 @@
                 class="neu-btn absolute -right-2 -bottom-2 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl">
                 <i data-lucide="camera" class="h-4 w-4"></i>
               </label>
-              <input id="profile-pic-input" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+              <input id="profile-pic-input" type="file" accept="image/png,image/jpeg,image/webp,image/*" class="hidden" />
             </div>
 
-            <div class="min-w-0 w-full">
+            <div class="w-full min-w-0">
               <h2 id="profile-display-name" class="truncate text-lg font-extrabold tracking-tight">Account</h2>
               <p id="profile-display-sub" class="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">@username</p>
             </div>
@@ -65,48 +65,30 @@
               </div>
               <div>
                 <h3 class="text-base font-extrabold">Personal Information</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Your name and date of birth</p>
+                <p id="personal-info-sub" class="text-xs text-slate-500 dark:text-slate-400">Your name and date of birth</p>
               </div>
             </div>
 
             <div class="grid gap-3.5 sm:grid-cols-2">
               <div>
-                <label for="firstName" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">First Name</label>
-                <input id="firstName" type="text" name="firstName" required minlength="2" placeholder="First name" class="neu-input w-full px-3.5 py-2 text-sm" />
+                <label for="firstName" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">First Name <span class="admin-opt hidden font-normal opacity-70">(Optional)</span></label>
+                <input id="firstName" type="text" name="firstName" minlength="2" placeholder="First name" class="neu-input w-full px-3.5 py-2 text-sm" />
               </div>
               <div>
                 <label for="middleName" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Middle Name <span class="font-normal opacity-70">(Optional)</span></label>
                 <input id="middleName" type="text" name="middleName" placeholder="Optional" class="neu-input w-full px-3.5 py-2 text-sm" />
               </div>
               <div>
-                <label for="lastName" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Last Name</label>
-                <input id="lastName" type="text" name="lastName" required minlength="2" placeholder="Last name" class="neu-input w-full px-3.5 py-2 text-sm" />
+                <label for="lastName" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Last Name <span class="admin-opt hidden font-normal opacity-70">(Optional)</span></label>
+                <input id="lastName" type="text" name="lastName" minlength="2" placeholder="Last name" class="neu-input w-full px-3.5 py-2 text-sm" />
               </div>
               <div>
-                <label for="dateOfBirth" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Date of Birth</label>
-                <input id="dateOfBirth" type="date" name="dateOfBirth" required class="neu-input w-full px-3.5 py-2 text-sm" />
+                <label for="dateOfBirth" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Date of Birth <span class="admin-opt hidden font-normal opacity-70">(Optional)</span></label>
+                <input id="dateOfBirth" type="date" name="dateOfBirth" class="neu-input w-full px-3.5 py-2 text-sm" />
               </div>
             </div>
           </div>
 
-          <section id="student-group" class="neu-card space-y-4 p-6" hidden>
-            <div>
-              <h3 class="text-base font-extrabold">Student group</h3>
-              <p class="text-xs text-slate-500">Add your course and year level to receive announcements for your group.</p>
-            </div>
-            <div class="grid gap-3.5 sm:grid-cols-2">
-              <label class="block space-y-1.5 text-sm font-semibold">
-                <span>Course (optional)</span>
-                <input name="course" maxlength="100" placeholder="e.g., BS Information Technology"
-                  class="neu-input w-full px-3.5 py-2 text-sm font-normal" />
-              </label>
-              <label class="block space-y-1.5 text-sm font-semibold">
-                <span>Year level (optional)</span>
-                <input name="yearLevel" maxlength="50" placeholder="e.g., Year 2"
-                  class="neu-input w-full px-3.5 py-2 text-sm font-normal" />
-              </label>
-            </div>
-          </section>
 
           <!-- Account Details (Username, Email, Current Password, New Password) -->
           <div class="neu-card space-y-4 p-6">
@@ -163,7 +145,7 @@
 
   <script type="module">
     import { apiRequest, getToken, getUser, setAuth } from "/js/api.js";
-    import { finishPageLoad, initLayout } from "/js/layout.js";
+    import { finishPageLoad, initLayout, syncHeaderUserUi } from "/js/layout.js";
     import { showAlert, showToast } from "/js/dom.js";
 
     const isAdminInitial = getUser().role === "ADMIN";
@@ -190,6 +172,38 @@
     let loadedProfile = null;
     let stagedPhoto = "";
 
+    function normalizeAvatarFile(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) return reject(new Error("No file selected."));
+        if (!file.type.startsWith("image/")) return reject(new Error("Please select an image file."));
+        if (file.size > 10 * 1024 * 1024) return reject(new Error("Image must be under 10 MB."));
+
+        const rawReader = new FileReader();
+        rawReader.onerror = () => reject(new Error("Could not read image file."));
+        rawReader.onload = () => {
+          const dataUrl = String(rawReader.result || "");
+          const isAllowedType = ["image/png", "image/jpeg", "image/webp"].includes(file.type);
+          if (isAllowedType && dataUrl.length <= 1_400_000) {
+            return resolve(dataUrl);
+          }
+          const img = new Image();
+          img.onerror = () => reject(new Error("Could not process image file."));
+          img.onload = () => {
+            const maxDim = 640;
+            const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.85));
+          };
+          img.src = dataUrl;
+        };
+        rawReader.readAsDataURL(file);
+      });
+    }
+
     function renderAvatarPreview(pic, fallbackLabel) {
       if (pic) {
         avatarImg.src = pic;
@@ -208,7 +222,13 @@
     function fillForm(user) {
       loadedProfile = user;
       stagedPhoto = user.profilePicture || "";
-      if (roleBadgeEl) roleBadgeEl.textContent = user.role === "ADMIN" ? "Admin Account" : "Student Account";
+      const isAdmin = user.role === "ADMIN";
+      if (roleBadgeEl) roleBadgeEl.textContent = isAdmin ? "Admin Account" : "Student Account";
+
+      document.querySelectorAll(".admin-opt").forEach((el) => el.classList.toggle("hidden", !isAdmin));
+      form.firstName.required = !isAdmin;
+      form.lastName.required = !isAdmin;
+      form.dateOfBirth.required = !isAdmin;
 
       form.firstName.value = user.firstName || "";
       form.middleName.value = user.middleName || "";
@@ -216,16 +236,15 @@
       form.dateOfBirth.value = user.dateOfBirth || "";
       form.username.value = user.username || "";
       form.email.value = user.email || "";
-      document.getElementById("student-group").hidden = user.role !== "STUDENT";
-      form.elements.course.value = user.course || "";
-      form.elements.yearLevel.value = user.yearLevel || "";
+
       form.currentPassword.value = "";
       form.newPassword.value = "";
 
       const display = user.name?.trim() || [user.firstName, user.middleName, user.lastName].filter(Boolean).join(" ") || user.username || "Account";
       document.getElementById("profile-display-name").textContent = display;
-      document.getElementById("profile-display-sub").textContent = `@${user.username || ""} • ${user.email || ""}`;
+      document.getElementById("profile-display-sub").textContent = `@${user.username || ""} \u2022 ${user.email || ""}`;
       renderAvatarPreview(stagedPhoto, display);
+      syncHeaderUserUi();
       if (window.lucide) window.lucide.createIcons();
     }
 
@@ -238,31 +257,47 @@
       finishPageLoad();
     }
 
-    picInput?.addEventListener("change", () => {
+    async function savePhotoImmediately(nextPhoto) {
+      const res = await apiRequest("/auth/profile-photo", {
+        method: "PATCH",
+        body: JSON.stringify({ profilePicture: nextPhoto }),
+      });
+      if (res?.user) {
+        loadedProfile = res.user;
+        stagedPhoto = res.user.profilePicture || "";
+        setAuth(res.token || getToken(), res.user);
+        renderAvatarPreview(stagedPhoto, res.user.name || res.user.username);
+        syncHeaderUserUi();
+      }
+      showToast(nextPhoto ? "Profile photo saved!" : "Profile photo removed.");
+    }
+
+    picInput?.addEventListener("change", async () => {
       const file = picInput.files?.[0];
       if (!file) return;
-      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-        showAlert(alertEl, "Please select a PNG, JPG, or WEBP image.", "error");
-        picInput.value = "";
-        return;
-      }
-      if (file.size > 2 * 1024 * 1024) {
-        showAlert(alertEl, "Profile photo must be smaller than 2 MB.", "error");
-        picInput.value = "";
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        stagedPhoto = String(reader.result || "");
+      alertEl.classList.add("hidden");
+      try {
+        const normalized = await normalizeAvatarFile(file);
+        stagedPhoto = normalized;
         renderAvatarPreview(stagedPhoto, form.firstName.value || form.username.value);
-      };
-      reader.readAsDataURL(file);
+        await savePhotoImmediately(normalized);
+      } catch (err) {
+        showAlert(alertEl, err.message, "error");
+      } finally {
+        picInput.value = "";
+      }
     });
 
-    removePhotoBtn?.addEventListener("click", () => {
-      stagedPhoto = "";
-      if (picInput) picInput.value = "";
-      renderAvatarPreview("", form.firstName.value || form.username.value);
+    removePhotoBtn?.addEventListener("click", async () => {
+      alertEl.classList.add("hidden");
+      try {
+        stagedPhoto = "";
+        if (picInput) picInput.value = "";
+        renderAvatarPreview("", form.firstName.value || form.username.value);
+        await savePhotoImmediately("");
+      } catch (err) {
+        showAlert(alertEl, err.message, "error");
+      }
     });
 
     document.querySelectorAll("[data-toggle-pass]").forEach((btn) => {
@@ -289,10 +324,7 @@
         email: form.email.value.trim(),
         profilePicture: stagedPhoto,
       };
-      if (loadedProfile?.role === "STUDENT") {
-        payload.course = form.elements.course.value;
-        payload.yearLevel = form.elements.yearLevel.value;
-      }
+
       if (form.newPassword.value) {
         payload.currentPassword = form.currentPassword.value;
         payload.newPassword = form.newPassword.value;

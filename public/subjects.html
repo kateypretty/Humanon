@@ -77,56 +77,62 @@
           </select>
         </div>
 
-        <!-- Multi-day Weekly Class Schedule Builder -->
-        <div class="neu-inset space-y-3 p-3.5">
-          <div class="flex items-center justify-between gap-2">
-            <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Class Schedule <span class="font-normal opacity-70">(Optional)</span></label>
-            <span class="text-[10px] font-semibold text-slate-500">Add 1 or more days</span>
-          </div>
-
-          <div>
-            <label for="sched-day" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Day</label>
-            <select id="sched-day" class="neu-input w-full px-3 py-2 text-xs font-bold">
-              <option value="Monday">Monday</option>
-              <option value="Tuesday">Tuesday</option>
-              <option value="Wednesday">Wednesday</option>
-              <option value="Thursday">Thursday</option>
-              <option value="Friday">Friday</option>
-              <option value="Saturday">Saturday</option>
-              <option value="Sunday">Sunday</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Class Start</label>
-            <div class="grid grid-cols-3 gap-2">
-              <select id="sched-start-hr" aria-label="Start hour" class="neu-input px-2.5 py-2 text-xs font-bold"></select>
-              <select id="sched-start-min" aria-label="Start minute" class="neu-input px-2.5 py-2 text-xs font-bold"></select>
-              <select id="sched-start-ampm" aria-label="Start AM/PM" class="neu-input px-2.5 py-2 text-xs font-bold">
-                <option value="AM">AM</option>
-                <option value="PM">PM</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Class End</label>
-            <div class="grid grid-cols-3 gap-2">
-              <select id="sched-end-hr" aria-label="End hour" class="neu-input px-2.5 py-2 text-xs font-bold"></select>
-              <select id="sched-end-min" aria-label="End minute" class="neu-input px-2.5 py-2 text-xs font-bold"></select>
-              <select id="sched-end-ampm" aria-label="End AM/PM" class="neu-input px-2.5 py-2 text-xs font-bold">
-                <option value="AM">AM</option>
-                <option value="PM" selected>PM</option>
-              </select>
-            </div>
-          </div>
-
-          <button id="add-schedule-slot-btn" type="button" class="neu-btn inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-bold">
-            <i data-lucide="plus" class="h-3.5 w-3.5"></i>
-            <span>Add Class Schedule</span>
+        <!-- Collapsible Multi-day Weekly Class Schedule Builder -->
+        <div class="neu-inset p-3.5">
+          <button id="sched-toggle-btn" type="button" aria-expanded="false"
+            class="flex w-full items-center justify-between gap-2 text-left">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Class Schedule <span class="font-normal opacity-70">(Optional)</span></span>
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold text-slate-500">
+              <span>Add 1 or more days</span>
+              <i id="sched-toggle-chevron" data-lucide="chevron-down" class="h-3.5 w-3.5 transition-transform duration-150"></i>
+            </span>
           </button>
 
-          <div id="schedule-slots-list" class="space-y-1.5"></div>
+          <div id="sched-collapsible-body" class="hidden mt-3 space-y-3 border-t border-slate-300/20 pt-3">
+            <div>
+              <label for="sched-day" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Day</label>
+              <select id="sched-day" class="neu-input w-full px-3 py-2 text-xs font-bold">
+                <option value="Monday">Monday</option>
+                <option value="Tuesday">Tuesday</option>
+                <option value="Wednesday">Wednesday</option>
+                <option value="Thursday">Thursday</option>
+                <option value="Friday">Friday</option>
+                <option value="Saturday">Saturday</option>
+                <option value="Sunday">Sunday</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Class Start</label>
+              <div class="grid grid-cols-3 gap-2">
+                <select id="sched-start-hr" aria-label="Start hour" class="neu-input px-2.5 py-2 text-xs font-bold"></select>
+                <select id="sched-start-min" aria-label="Start minute" class="neu-input px-2.5 py-2 text-xs font-bold"></select>
+                <select id="sched-start-ampm" aria-label="Start AM/PM" class="neu-input px-2.5 py-2 text-xs font-bold">
+                  <option value="AM">AM</option>
+                  <option value="PM">PM</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Class End</label>
+              <div class="grid grid-cols-3 gap-2">
+                <select id="sched-end-hr" aria-label="End hour" class="neu-input px-2.5 py-2 text-xs font-bold"></select>
+                <select id="sched-end-min" aria-label="End minute" class="neu-input px-2.5 py-2 text-xs font-bold"></select>
+                <select id="sched-end-ampm" aria-label="End AM/PM" class="neu-input px-2.5 py-2 text-xs font-bold">
+                  <option value="AM">AM</option>
+                  <option value="PM">PM</option>
+                </select>
+              </div>
+            </div>
+
+            <button id="add-schedule-slot-btn" type="button" class="neu-btn inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-bold">
+              <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+              <span>Add Class Schedule</span>
+            </button>
+
+            <div id="schedule-slots-list" class="space-y-1.5"></div>
+          </div>
         </div>
 
         <div class="neu-inset space-y-2.5 p-3.5">

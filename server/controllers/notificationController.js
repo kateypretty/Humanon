@@ -1,5 +1,5 @@
 const { Op } = require("sequelize");
-const { Notification, Announcement, Task, Subject, User } = require("../models");
+const { Notification, Announcement, Task, Subject, User, SupportTicket } = require("../models");
 const { matchesAudience, publishedAnnouncements } = require("../utils/announcements");
 
 async function syncUserNotifications(userId) {
@@ -124,10 +124,14 @@ exports.getNotifications = async (req, res) => {
       }));
 
     const unreadCount = visible.filter((n) => !n.isRead && !n.isDismissed).length;
+    const unreadSupportCount = await SupportTicket.count({
+      where: { studentId: req.user.id, hasUnreadAdminReply: true },
+    }).catch(() => 0);
 
     return res.status(200).json({
       count: visible.length,
       unreadCount,
+      unreadSupportCount,
       remindersDisabled: meta.remindersDisabled,
       reminderHours: meta.reminderHours,
       data: visible,

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>try{if((localStorage.getItem("humanon_theme")||"light")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notifications — Humanon Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: "class" };</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/css/neumorphism.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <div id="admin-root" class="mx-auto max-w-4xl space-y-5">
+      <div class="neu-card flex flex-wrap items-center justify-between gap-3 p-5">
+        <div class="flex items-center gap-3">
+          <div class="neu-icon-well flex h-10 w-10 items-center justify-center">
+            <i data-lucide="bell-ring" class="h-4 w-4"></i>
+          </div>
+          <p id="adm-notif-meta" class="text-xs font-semibold text-slate-500">Checking admin alerts...</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="adm-mark-all-btn" type="button" class="neu-btn px-3.5 py-2 text-xs font-bold">Mark All Read</button>
+          <button id="adm-restore-btn" type="button" class="neu-btn px-3.5 py-2 text-xs font-bold">Restore Dismissed</button>
+        </div>
+      </div>
+
+      <div id="adm-notif-tabs" class="flex flex-wrap items-center gap-2">
+        <button type="button" data-adm-notif-tab="ALL" class="neu-pill active px-3.5 py-1.5 text-xs font-bold">Active</button>
+        <button type="button" data-adm-notif-tab="UNREAD" class="neu-pill px-3.5 py-1.5 text-xs font-bold">Unread</button>
+        <button type="button" data-adm-notif-tab="SUPPORT" class="neu-pill px-3.5 py-1.5 text-xs font-bold">Support Requests</button>
+        <button type="button" data-adm-notif-tab="NEW_STUDENT" class="neu-pill px-3.5 py-1.5 text-xs font-bold">New Students</button>
+        <button type="button" data-adm-notif-tab="DISMISSED" class="neu-pill px-3.5 py-1.5 text-xs font-bold">Dismissed</button>
+      </div>
+
+      <div id="adm-notifications-list" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initAdminNotificationsPage } from "/js/adminNotifications.js";
+
+    initAdminNotificationsPage();
+  </script>
+</body>
+</html>

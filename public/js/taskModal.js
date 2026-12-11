@@ -81,6 +81,7 @@ export function initTaskModal({ onSaved } = {}) {
                 <option value="QUIZ">Quiz</option>
                 <option value="EXAM">Exam</option>
                 <option value="PROJECT">Project</option>
+                <option value="OTHERS">Others</option>
               </select>
             </div>
           </div>
@@ -142,29 +143,39 @@ export function initTaskModal({ onSaved } = {}) {
             </div>
           </div>
 
-          <!-- Estimated Study Time supporting Hours + Minutes -->
-          <div class="neu-inset space-y-2.5 p-3.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Estimated Study Time</label>
-              <span id="modal-duration-preview" class="neu-pill px-2.5 py-0.5 text-[11px] font-extrabold">Total: 1h</span>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
+          <!-- Estimated Study Time (Optional & Collapsible) -->
+          <div class="neu-inset overflow-hidden">
+            <button type="button" id="toggle-est-time-btn" aria-expanded="false"
+              class="flex w-full items-center justify-between gap-3 p-3.5 text-left transition hover:bg-slate-500/5">
               <div>
-                <label for="modal-task-hours" class="mb-1 block text-[11px] font-semibold text-slate-500">Hours (0–24)</label>
-                <input type="number" id="modal-task-hours" min="0" max="24" value="1" class="neu-input w-full px-3.5 py-2 text-sm font-bold" />
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Estimated Study Time (Optional)</p>
+                <p id="modal-est-time-subtitle" class="mt-0.5 text-[11px] text-slate-400">Click to set how long this task may take</p>
               </div>
-              <div>
-                <label for="modal-task-minutes" class="mb-1 block text-[11px] font-semibold text-slate-500">Minutes (0–59)</label>
-                <input type="number" id="modal-task-minutes" min="0" max="59" value="0" class="neu-input w-full px-3.5 py-2 text-sm font-bold" />
+              <div class="flex items-center gap-2 shrink-0">
+                <span id="modal-duration-preview" class="neu-pill px-2.5 py-0.5 text-[11px] font-extrabold">Optional</span>
+                <i id="modal-est-chevron" data-lucide="chevron-down" class="h-4 w-4 text-slate-500 transition-transform duration-200"></i>
               </div>
-            </div>
+            </button>
 
-            <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-              <span class="mr-1 text-[11px] font-semibold text-slate-500">Quick pick:</span>
-              ${QUICK_DURATIONS.map(
-                (q) => `<button type="button" data-quick-mins="${q.mins}" class="neu-pill px-2.5 py-1 text-[11px] font-bold">${q.label}</button>`
-              ).join("")}
+            <div id="modal-est-time-body" hidden class="space-y-2.5 border-t border-slate-300/15 px-3.5 pb-3.5 pt-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="modal-task-hours" class="mb-1 block text-[11px] font-semibold text-slate-500">Hours (0-24)</label>
+                  <input type="number" id="modal-task-hours" min="0" max="24" value="0" class="neu-input w-full px-3.5 py-2 text-sm font-bold" />
+                </div>
+                <div>
+                  <label for="modal-task-minutes" class="mb-1 block text-[11px] font-semibold text-slate-500">Minutes (0-59)</label>
+                  <input type="number" id="modal-task-minutes" min="0" max="59" value="0" class="neu-input w-full px-3.5 py-2 text-sm font-bold" />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <span class="mr-1 text-[11px] font-semibold text-slate-500">Quick pick:</span>
+                ${QUICK_DURATIONS.map(
+                  (q) => `<button type="button" data-quick-mins="${q.mins}" class="neu-pill px-2.5 py-1 text-[11px] font-bold">${q.label}</button>`
+                ).join("")}
+                <button type="button" data-quick-mins="0" class="neu-pill px-2.5 py-1 text-[11px] font-bold text-slate-500">Clear</button>
+              </div>
             </div>
           </div>
 
@@ -203,10 +214,24 @@ export function initTaskModal({ onSaved } = {}) {
   const dueHourSelect = document.getElementById("modal-task-due-hour");
   const dueMinSelect = document.getElementById("modal-task-due-min");
   const ampmInput = document.getElementById("modal-task-ampm");
+  const toggleEstTimeBtn = document.getElementById("toggle-est-time-btn");
+  const estTimeBody = document.getElementById("modal-est-time-body");
+  const estTimeSubtitle = document.getElementById("modal-est-time-subtitle");
+  const estChevron = document.getElementById("modal-est-chevron");
   const hoursInput = document.getElementById("modal-task-hours");
   const minutesInput = document.getElementById("modal-task-minutes");
   const durationPreview = document.getElementById("modal-duration-preview");
   const subtaskListEl = document.getElementById("modal-subtask-list");
+
+  const setEstTimeExpanded = (open) => {
+    if (estTimeBody) estTimeBody.hidden = !open;
+    if (toggleEstTimeBtn) toggleEstTimeBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (estChevron) estChevron.style.transform = open ? "rotate(180deg)" : "";
+  };
+
+  toggleEstTimeBtn?.addEventListener("click", () => {
+    setEstTimeExpanded(Boolean(estTimeBody?.hidden));
+  });
   const subtaskInputEl = document.getElementById("modal-subtask-input");
   let modalSubtasks = [];
   let isSubmitting = false;
@@ -276,7 +301,8 @@ export function initTaskModal({ onSaved } = {}) {
   };
 
   const setDurationFromMinutes = (totalMins) => {
-    const safe = Math.min(1440, Math.max(5, Math.round(Number(totalMins) || 60)));
+    const parsed = totalMins === null || totalMins === undefined || totalMins === "" ? 0 : Number(totalMins);
+    const safe = Math.min(1440, Math.max(0, Math.round(Number.isNaN(parsed) ? 0 : parsed)));
     if (hoursInput) hoursInput.value = String(Math.floor(safe / 60));
     if (minutesInput) minutesInput.value = String(safe % 60);
     updateDurationPreview();
@@ -285,10 +311,16 @@ export function initTaskModal({ onSaved } = {}) {
   const updateDurationPreview = () => {
     const total = getTotalMinutes();
     if (durationPreview) {
-      durationPreview.textContent = total > 0 ? `Total: ${formatDuration(total)}` : "Total: 0m";
+      durationPreview.textContent = total > 0 ? `Total: ${formatDuration(total)}` : "Optional";
+    }
+    if (estTimeSubtitle) {
+      estTimeSubtitle.textContent = total > 0
+        ? `Estimated time: ${formatDuration(total)}`
+        : "Click to set how long this task may take";
     }
     document.querySelectorAll("[data-quick-mins]").forEach((btn) => {
-      btn.classList.toggle("active", Number(btn.dataset.quickMins) === total);
+      const qv = Number(btn.dataset.quickMins);
+      btn.classList.toggle("active", qv > 0 && qv === total);
     });
   };
 
@@ -300,6 +332,11 @@ export function initTaskModal({ onSaved } = {}) {
     document.querySelectorAll("[data-prio-val]").forEach((b) => b.classList.toggle("active", b.dataset.prioVal === pVal));
     const sVal = String(statusInput.value || "PENDING");
     document.querySelectorAll("[data-status-val]").forEach((b) => b.classList.toggle("active", b.dataset.statusVal === sVal));
+    if (dueDateInput) {
+      const hasTaskId = Boolean(document.getElementById("modal-task-id")?.value);
+      if (!hasTaskId && sVal === "PENDING") dueDateInput.min = toLocalDateStr(new Date());
+      else dueDateInput.removeAttribute("min");
+    }
   };
 
   document.getElementById("modal-priority-pills")?.addEventListener("click", (e) => {
@@ -361,6 +398,12 @@ export function initTaskModal({ onSaved } = {}) {
     const idx = e.target.dataset.subToggle;
     if (idx !== undefined) {
       modalSubtasks[Number(idx)].done = e.target.checked;
+      if (modalSubtasks.length > 0) {
+        const anyDone = modalSubtasks.some((s) => Boolean(s.done));
+        const allDone = modalSubtasks.every((s) => Boolean(s.done));
+        statusInput.value = allDone ? "COMPLETED" : anyDone ? "IN_PROGRESS" : "PENDING";
+        syncPills();
+      }
       renderSubtasks();
     }
   });
@@ -397,17 +440,14 @@ export function initTaskModal({ onSaved } = {}) {
     prioInput.value = String(task?.priority || 2);
     statusInput.value = task?.status || "PENDING";
     syncPills();
-    setDurationFromMinutes(task?.estimatedMinutes || 60);
-
-    if (dueDateInput) {
-      if (!isEdit) dueDateInput.min = toLocalDateStr(new Date());
-      else dueDateInput.removeAttribute("min");
-    }
+    setDurationFromMinutes(isEdit ? (task?.estimatedMinutes ?? 0) : 0);
+    setEstTimeExpanded(false);
     setDueInputs(task?.dueDate || defaultDate);
 
     document.getElementById("modal-task-desc").value = task?.description || "";
     modalSubtasks = Array.isArray(task?.subtasks) ? task.subtasks.map((s) => ({ ...s })) : [];
     renderSubtasks();
+    if (window.lucide) window.lucide.createIcons();
   };
 
   window.openTaskModal = openTaskModal;
@@ -446,12 +486,12 @@ export function initTaskModal({ onSaved } = {}) {
       showModalError("Please choose a valid due date and time.");
       return;
     }
-    if (!taskId && statusVal !== "COMPLETED" && dueParsed.getTime() < Date.now() - 2 * 60 * 1000) {
-      showModalError("Due date cannot be in the past for a new active task.");
+    if (!taskId && statusVal === "PENDING" && Math.floor(dueParsed.getTime() / 60000) < Math.floor(Date.now() / 60000)) {
+      showModalError("Due date and time cannot be earlier than the current date and time for a To Do task.");
       return;
     }
-    if (Number.isNaN(minsVal) || minsVal < 5 || minsVal > 1440) {
-      showModalError("Estimated study time must be between 5 minutes and 24 hours.");
+    if (Number.isNaN(minsVal) || minsVal < 0 || minsVal > 1440) {
+      showModalError("Estimated study time must be between 0 and 24 hours.");
       return;
     }
 

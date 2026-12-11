@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>try{if((localStorage.getItem("humanon_theme")||"light")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reports &mdash; Humanon Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: "class" };</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/css/neumorphism.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <div id="admin-root" class="mx-auto max-w-6xl space-y-4">
+      <!-- Summary KPIs -->
+      <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="neu-card flex items-center justify-between p-4 sm:p-5">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Students</p>
+            <p id="rep-students" class="mt-1 text-2xl font-extrabold">0</p>
+            <p id="rep-students-sub" class="mt-0.5 text-[11px] text-slate-500">0 active</p>
+          </div>
+          <div class="neu-icon-well flex h-10 w-10 items-center justify-center">
+            <i data-lucide="users" class="h-4 w-4"></i>
+          </div>
+        </div>
+        <div class="neu-card flex items-center justify-between p-4 sm:p-5">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-500">Tasks Completed</p>
+            <p id="rep-tasks" class="mt-1 text-2xl font-extrabold">0 / 0</p>
+            <p id="rep-tasks-sub" class="mt-0.5 text-[11px] text-slate-500">0% &bull; 0 overdue</p>
+          </div>
+          <div class="neu-icon-well flex h-10 w-10 items-center justify-center text-emerald-500">
+            <i data-lucide="check-circle-2" class="h-4 w-4"></i>
+          </div>
+        </div>
+        <div class="neu-card flex items-center justify-between p-4 sm:p-5">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-500">Total Study Time</p>
+            <p id="rep-focus" class="mt-1 text-2xl font-extrabold">0m</p>
+            <p id="rep-focus-sub" class="mt-0.5 text-[11px] text-slate-500">0 focus sessions</p>
+          </div>
+          <div class="neu-icon-well flex h-10 w-10 items-center justify-center text-indigo-500">
+            <i data-lucide="clock" class="h-4 w-4"></i>
+          </div>
+        </div>
+        <div class="neu-card flex items-center justify-between p-4 sm:p-5">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-500">Support Summary</p>
+            <p id="rep-support" class="mt-1 text-2xl font-extrabold">0</p>
+            <p id="rep-support-sub" class="mt-0.5 text-[11px] text-slate-500">0 open &bull; 0 resolved</p>
+          </div>
+          <div class="neu-icon-well flex h-10 w-10 items-center justify-center text-amber-500">
+            <i data-lucide="life-buoy" class="h-4 w-4"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Row: Report Tab Pills + Export CSV (matches User Management) -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div id="report-tabs" class="flex flex-wrap items-center gap-2">
+          <button type="button" data-report="students" class="neu-pill active px-3.5 py-1.5 text-xs font-bold">Student Progress</button>
+          <button type="button" data-report="categories" class="neu-pill px-3.5 py-1.5 text-xs font-bold">Task Breakdown</button>
+          <button type="button" data-report="support" class="neu-pill px-3.5 py-1.5 text-xs font-bold">Support Requests</button>
+          <button type="button" data-report="activity" class="neu-pill px-3.5 py-1.5 text-xs font-bold">Admin Audit Log</button>
+        </div>
+        <button id="report-export-btn" type="button" class="neu-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold">
+          <i data-lucide="download" class="h-3.5 w-3.5"></i>
+          <span>Export CSV</span>
+        </button>
+      </div>
+
+
+      <!-- Search, Date Range & Clear Bar -->
+      <form id="report-filter-form" class="neu-card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-12">
+        <input id="report-search" type="search" placeholder="Filter by student, category, support, or admin..."
+          class="neu-input px-3.5 py-2 text-sm lg:col-span-7" />
+        <select id="report-range" aria-label="Date range" class="neu-input px-3 py-2 text-sm lg:col-span-4">
+          <option value="all">All Time</option>
+          <option value="7d">Last 7 Days</option>
+          <option value="30d">Last 30 Days</option>
+        </select>
+        <button id="report-clear-btn" type="button" class="neu-btn px-3 py-2 text-xs font-bold lg:col-span-1">Clear</button>
+      </form>
+
+      <!-- Report Table Container -->
+      <section class="neu-card space-y-3.5 p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/20 pb-3">
+          <div>
+            <h2 id="report-heading" class="text-base font-extrabold tracking-tight">Student Progress Report</h2>
+            <p id="report-generated-at" class="mt-0.5 text-xs text-slate-500">Loading...</p>
+          </div>
+        </div>
+        <div id="report-table-host" class="overflow-x-auto"></div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initAdminReportsPage } from "/js/adminReports.js";
+
+    initAdminReportsPage();
+  </script>
+</body>
+</html>

@@ -14,14 +14,6 @@
 <body>
   <div id="app-shell">
     <div class="mx-auto max-w-6xl space-y-4">
-      <div class="neu-card flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-xs">
-        <p class="font-semibold text-slate-500">Click any task to edit it, or click a future date to add a task.</p>
-        <div class="flex flex-wrap items-center gap-3 font-bold">
-          <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-slate-800 dark:bg-slate-200"></span>Pending</span>
-          <span class="inline-flex items-center gap-1.5 text-rose-500"><span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>Overdue</span>
-          <span class="inline-flex items-center gap-1.5 text-emerald-500"><span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>Done</span>
-        </div>
-      </div>
 
       <div class="neu-card p-5 sm:p-6">
         <div id="calendar"></div>
@@ -45,11 +37,16 @@
           const isDone = t.status === "COMPLETED";
           const overdue = isTaskOverdue(t);
           const color = isDone ? "#10b981" : overdue ? "#e11d48" : (t.Subject?.color || "#111318");
-          const dueTime = new Date(t.dueDate).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+          const dueTime = new Date(t.dueDate).toLocaleTimeString("en-US", {
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true,
+          });
           return {
             id: String(t.id),
             title: t.title,
             start: t.dueDate,
+            end: t.dueDate,
             backgroundColor: color,
             borderColor: color,
             textColor: "#ffffff",
@@ -69,6 +66,8 @@
           initialView: "dayGridMonth",
           height: "auto",
           displayEventTime: false,
+          defaultTimedEventDuration: "00:00:00",
+          nextDayThreshold: "00:00:00",
           eventDisplay: "block",
           headerToolbar: {
             left: "prev,next today",

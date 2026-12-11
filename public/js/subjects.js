@@ -108,6 +108,9 @@ export function initSubjectsPage({ listEl, formEl, alertEl }) {
   const swatchesEl = document.getElementById("subject-color-swatches");
   const summaryTextEl = document.getElementById("subject-summary-text");
 
+  const schedToggleBtn = document.getElementById("sched-toggle-btn");
+  const schedToggleChevron = document.getElementById("sched-toggle-chevron");
+  const schedBody = document.getElementById("sched-collapsible-body");
   const schedDayEl = document.getElementById("sched-day");
   const schedStartHr = document.getElementById("sched-start-hr");
   const schedStartMin = document.getElementById("sched-start-min");
@@ -118,7 +121,18 @@ export function initSubjectsPage({ listEl, formEl, alertEl }) {
   const schedListEl = document.getElementById("schedule-slots-list");
   const addSchedBtn = document.getElementById("add-schedule-slot-btn");
 
-  const hrOpts = Array.from({ length: 12 }, (_, i) => i + 1)
+  function setScheduleExpanded(expanded) {
+    schedBody?.classList.toggle("hidden", !expanded);
+    schedToggleBtn?.setAttribute("aria-expanded", String(Boolean(expanded)));
+    schedToggleChevron?.classList.toggle("rotate-180", Boolean(expanded));
+  }
+
+  schedToggleBtn?.addEventListener("click", () => {
+    const isHidden = schedBody?.classList.contains("hidden");
+    setScheduleExpanded(Boolean(isHidden));
+  });
+
+  const hrOpts = [0, ...Array.from({ length: 12 }, (_, i) => i + 1)]
     .map((h) => `<option value="${h}">${pad2(h)}</option>`)
     .join("");
   const minOpts = Array.from({ length: 60 }, (_, i) => i)
@@ -157,11 +171,11 @@ export function initSubjectsPage({ listEl, formEl, alertEl }) {
 
   function resetScheduleInputs() {
     if (schedDayEl) schedDayEl.value = "Monday";
-    if (schedStartHr) schedStartHr.value = "9";
+    if (schedStartHr) schedStartHr.value = "0";
     if (schedStartMin) schedStartMin.value = "00";
     if (schedStartAmPm) schedStartAmPm.value = "AM";
-    if (schedEndHr) schedEndHr.value = "10";
-    if (schedEndMin) schedEndMin.value = "30";
+    if (schedEndHr) schedEndHr.value = "0";
+    if (schedEndMin) schedEndMin.value = "00";
     if (schedEndAmPm) schedEndAmPm.value = "AM";
   }
 
@@ -186,12 +200,17 @@ export function initSubjectsPage({ listEl, formEl, alertEl }) {
   addSchedBtn?.addEventListener("click", () => {
     showModalError("");
     const day = schedDayEl?.value || "Monday";
-    const sHr = schedStartHr?.value || "9";
-    const sMin = schedStartMin?.value || "00";
+    const sHr = schedStartHr?.value ?? "0";
+    const sMin = schedStartMin?.value ?? "00";
     const sAmPm = schedStartAmPm?.value || "AM";
-    const eHr = schedEndHr?.value || "10";
-    const eMin = schedEndMin?.value || "30";
+    const eHr = schedEndHr?.value ?? "0";
+    const eMin = schedEndMin?.value ?? "00";
     const eAmPm = schedEndAmPm?.value || "AM";
+
+    if (Number(sHr) === 0 || Number(eHr) === 0) {
+      showModalError("Please select a valid Class Start and Class End hour (01 - 12).");
+      return;
+    }
 
     if (toMins24(eHr, eMin, eAmPm) <= toMins24(sHr, sMin, sAmPm)) {
       showModalError("Class End time must be later than Class Start time.");
@@ -273,6 +292,7 @@ export function initSubjectsPage({ listEl, formEl, alertEl }) {
     resetScheduleInputs();
     scheduleSlots = parseScheduleString(subj?.schedule || "");
     renderScheduleSlots();
+    setScheduleExpanded(scheduleSlots.length > 0);
 
     modal.classList.remove("hidden");
     modal.classList.add("flex");

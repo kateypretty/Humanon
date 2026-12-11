@@ -4,7 +4,7 @@
   <script>try{if((localStorage.getItem("humanon_theme")||"light")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Activity Log — Humanon Admin</title>
+  <title>Activity Log &mdash; Humanon Admin</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: "class" };</script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -12,38 +12,109 @@
 </head>
 <body>
   <div id="app-shell">
-    <div id="admin-root" class="mx-auto max-w-6xl space-y-5">
-      <form id="activity-search" role="search" class="neu-card flex flex-wrap items-end gap-3 p-5">
-        <label class="flex min-w-0 flex-1 flex-col gap-1.5 text-xs font-bold sm:flex-none" for="activity-query">
-          Account username
-          <input id="activity-query" name="q" type="search" maxlength="100" placeholder="Admin or affected account"
-            class="neu-input w-full px-3.5 py-2 text-sm font-normal sm:w-72" />
-        </label>
-        <button type="submit" class="neu-btn px-4 py-2 text-sm font-bold disabled:opacity-50">Search</button>
+    <div id="admin-root" class="mx-auto max-w-6xl space-y-4">
+      <!-- KPI Strip -->
+      <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="neu-card flex items-center justify-between p-4 sm:p-5">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Events</p>
+            <p id="act-total-count" class="mt-1 text-2xl font-extrabold">0</p>
+          </div>
+          <div class="neu-icon-well flex h-10 w-10 items-center justify-center">
+            <i data-lucide="history" class="h-4 w-4"></i>
+          </div>
+        </div>
+        <div class="neu-card flex items-center justify-between p-4 sm:p-5">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-500">Account Changes</p>
+            <p id="act-account-count" class="mt-1 text-2xl font-extrabold">0</p>
+          </div>
+          <div class="neu-icon-well flex h-10 w-10 items-center justify-center text-emerald-500">
+            <i data-lucide="user-cog" class="h-4 w-4"></i>
+          </div>
+        </div>
+        <div class="neu-card flex items-center justify-between p-4 sm:p-5">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-500">Support Actions</p>
+            <p id="act-support-count" class="mt-1 text-2xl font-extrabold">0</p>
+          </div>
+          <div class="neu-icon-well flex h-10 w-10 items-center justify-center text-amber-500">
+            <i data-lucide="life-buoy" class="h-4 w-4"></i>
+          </div>
+        </div>
+        <div class="neu-card flex items-center justify-between p-4 sm:p-5">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-500">Announcements</p>
+            <p id="act-announcement-count" class="mt-1 text-2xl font-extrabold">0</p>
+          </div>
+          <div class="neu-icon-well flex h-10 w-10 items-center justify-center text-indigo-500">
+            <i data-lucide="megaphone" class="h-4 w-4"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Row: Filter Pills + Export CSV (matches User Management) -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div id="activity-category-pills" class="flex flex-wrap items-center gap-2">
+          <button type="button" data-category="ALL" class="neu-pill active px-3.5 py-1.5 text-xs font-bold">All</button>
+          <button type="button" data-category="ACCOUNT" class="neu-pill px-3.5 py-1.5 text-xs font-bold">Accounts</button>
+          <button type="button" data-category="SUPPORT" class="neu-pill px-3.5 py-1.5 text-xs font-bold">Support</button>
+          <button type="button" data-category="ANNOUNCEMENT" class="neu-pill px-3.5 py-1.5 text-xs font-bold">Announcements</button>
+        </div>
+        <button id="activity-export-btn" type="button" class="neu-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold">
+          <i data-lucide="download" class="h-3.5 w-3.5"></i>
+          <span>Export CSV</span>
+        </button>
+      </div>
+
+
+      <!-- Search, Sort & Clear Bar -->
+      <form id="activity-search" role="search" class="neu-card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-12">
+        <input id="activity-query" name="q" type="search" maxlength="100" placeholder="Search by admin, account, or reason..."
+          class="neu-input px-3.5 py-2 text-sm lg:col-span-7" />
+        <select id="activity-sort" aria-label="Sort activity log" class="neu-input px-3 py-2 text-sm lg:col-span-4">
+          <option value="newest">Sort by Newest</option>
+          <option value="oldest">Sort by Oldest</option>
+          <option value="action">Sort by Action (A-Z)</option>
+        </select>
+        <button id="activity-clear-btn" type="button" class="neu-btn px-3 py-2 text-xs font-bold lg:col-span-1">Clear</button>
       </form>
 
-      <section class="neu-card space-y-4 p-5" aria-labelledby="activity-heading">
-        <h2 id="activity-heading" class="text-base font-extrabold">Account changes</h2>
-        <p id="activity-status" class="text-sm text-slate-500" role="status"></p>
+      <!-- Activity Log Table -->
+      <section class="neu-card space-y-4 p-5 sm:p-6" aria-labelledby="activity-heading">
+        <div class="border-b border-slate-300/20 pb-3">
+          <h2 id="activity-heading" class="text-base font-extrabold tracking-tight">System Audit Trail</h2>
+          <p class="mt-0.5 text-xs text-slate-500">Complete chronological record of admin actions across the workspace</p>
+        </div>
+
+        <p id="activity-status" class="text-xs text-slate-500" role="status"></p>
+
         <div id="activity-table-wrap" class="overflow-x-auto" hidden>
-          <table class="w-full min-w-[680px] text-left text-sm">
-            <thead class="border-b border-slate-400/30 text-xs text-slate-500">
-              <tr>
-                <th scope="col" class="p-3">Date and time</th>
+          <table class="w-full min-w-[780px] text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-300/20 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <th scope="col" class="p-3">Date &amp; Time</th>
                 <th scope="col" class="p-3">Admin</th>
-                <th scope="col" class="p-3">Affected account</th>
+                <th scope="col" class="p-3">Target</th>
                 <th scope="col" class="p-3">Action</th>
                 <th scope="col" class="p-3">Change</th>
-                <th scope="col" class="p-3">Reason</th>
+                <th scope="col" class="p-3">Details / Reason</th>
               </tr>
             </thead>
-            <tbody id="activity-rows"></tbody>
+            <tbody id="activity-rows" class="divide-y divide-slate-300/15"></tbody>
           </table>
         </div>
-        <nav class="flex items-center justify-between gap-3" aria-label="Activity log pages">
-          <button id="activity-previous" type="button" disabled class="neu-btn px-3.5 py-2 text-xs font-bold disabled:opacity-50">Previous</button>
-          <span id="activity-page" class="text-xs text-slate-500">Page 1</span>
-          <button id="activity-next" type="button" disabled class="neu-btn px-3.5 py-2 text-xs font-bold disabled:opacity-50">Next</button>
+
+        <nav class="flex items-center justify-between gap-3 border-t border-slate-300/20 pt-3.5" aria-label="Activity log pages">
+          <button id="activity-previous" type="button" disabled class="neu-btn inline-flex items-center gap-1 px-3.5 py-2 text-xs font-bold disabled:opacity-45">
+            <i data-lucide="chevron-left" class="h-3.5 w-3.5"></i>
+            <span>Previous</span>
+          </button>
+          <span id="activity-page" class="text-xs font-bold text-slate-500">Page 1 of 1</span>
+          <button id="activity-next" type="button" disabled class="neu-btn inline-flex items-center gap-1 px-3.5 py-2 text-xs font-bold disabled:opacity-45">
+            <span>Next</span>
+            <i data-lucide="chevron-right" class="h-3.5 w-3.5"></i>
+          </button>
         </nav>
       </section>
     </div>
@@ -55,9 +126,9 @@
 
     await initLayout({
       title: "Activity Log",
-      subtitle: "Review administrator changes to account roles and access",
+      subtitle: "Track administrator actions across accounts, support, and announcements",
       waitForData: true,
-      loadingText: "Loading activity...",
+      loadingText: "Loading activity log...",
     });
 
     initAdminActivityPage({ rootEl: document.getElementById("admin-root") });

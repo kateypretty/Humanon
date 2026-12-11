@@ -1,5 +1,6 @@
 import { apiRequest, getUser } from "./api.js";
 import { applyDataColors, confirmDialog, escapeHtml, formatDueDate, formatDuration, showToast } from "./dom.js";
+import { playAlarmBurst, startAlarmSound, stopAlarmSound, unlockAudio } from "./focusWatcher.js";
 import { finishPageLoad } from "./layout.js";
 
 const CIRCUMFERENCE = 2 * Math.PI * 52;
@@ -47,61 +48,7 @@ function removeResumableEntry(sessionId) {
   }
 }
 
-// Shared AudioContext unlocked on user gesture so the alarm always rings when 00:00 hits
-let sharedAudioCtx = null;
-let alarmLoopId = null;
-let alarmAutoStopId = null;
 
-function unlockAudio() {
-  try {
-    if (!sharedAudioCtx) {
-      sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    }
-    if (sharedAudioCtx.state === "suspended") {
-      sharedAudioCtx.resume();
-    }
-  } catch {}
-}
-
-function playAlarmBurst() {
-  try {
-    unlockAudio();
-    if (!sharedAudioCtx) return;
-    const notes = [880, 1046.5, 1318.5, 1046.5]; // crisp phone-style chime sequence
-    notes.forEach((freq, idx) => {
-      const start = sharedAudioCtx.currentTime + idx * 0.14;
-      const osc = sharedAudioCtx.createOscillator();
-      const gain = sharedAudioCtx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.001, start);
-      gain.gain.exponentialRampToValueAtTime(0.28, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.24);
-      osc.connect(gain);
-      gain.connect(sharedAudioCtx.destination);
-      osc.start(start);
-      osc.stop(start + 0.25);
-    });
-  } catch {}
-}
-
-function stopAlarmSound() {
-  if (alarmLoopId) {
-    clearInterval(alarmLoopId);
-    alarmLoopId = null;
-  }
-  if (alarmAutoStopId) {
-    clearTimeout(alarmAutoStopId);
-    alarmAutoStopId = null;
-  }
-}
-
-function startAlarmSound() {
-  stopAlarmSound();
-  playAlarmBurst();
-  alarmLoopId = setInterval(playAlarmBurst, 1500);
-  alarmAutoStopId = setTimeout(stopAlarmSound, 30000);
-}
 
 export async function initFocusPage() {
   const displayEl = document.getElementById("timer-display");

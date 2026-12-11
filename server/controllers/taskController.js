@@ -2,7 +2,7 @@ const { Op } = require("sequelize");
 const { Task, Subject } = require("../models");
 
 const VALID_STATUSES = new Set(["PENDING", "IN_PROGRESS", "COMPLETED"]);
-const VALID_TYPES = new Set(["ASSIGNMENT", "QUIZ", "EXAM", "PROJECT"]);
+const VALID_TYPES = new Set(["ASSIGNMENT", "QUIZ", "EXAM", "PROJECT", "OTHERS"]);
 const VALID_RECURRENCE = new Set(["NONE", "DAILY", "WEEKLY", "MONTHLY"]);
 
 function sanitizeSubtasks(list) {
@@ -116,8 +116,8 @@ exports.createTask = async (req, res) => {
     }
 
     const nextStatus = VALID_STATUSES.has(status) ? status : "PENDING";
-    if (nextStatus !== "COMPLETED" && dueParsed.getTime() < Date.now() - 2 * 60 * 1000) {
-      return res.status(400).json({ error: "Due date and time cannot be in the past for a new task." });
+    if (nextStatus === "PENDING" && Math.floor(dueParsed.getTime() / 60000) < Math.floor(Date.now() / 60000)) {
+      return res.status(400).json({ error: "Due date and time cannot be earlier than the current date and time for a To Do task." });
     }
 
     const ownedSubjectId = await verifyOwnedSubject(subjectId, req.user.id);
@@ -125,9 +125,12 @@ exports.createTask = async (req, res) => {
       return res.status(404).json({ error: "Selected subject was not found." });
     }
 
-    const rawMins = Number(estimatedMinutes);
-    if (Number.isNaN(rawMins) || rawMins < 5 || rawMins > 1440) {
-      return res.status(400).json({ error: "Study time must be between 5 minutes and 24 hours (1440 mins)." });
+    const rawMins =
+      estimatedMinutes === undefined || estimatedMinutes === null || estimatedMinutes === ""
+        ? 0
+        : Number(estimatedMinutes);
+    if (Number.isNaN(rawMins) || rawMins < 0 || rawMins > 1440) {
+      return res.status(400).json({ error: "Estimated study time must be between 0 and 24 hours (1440 mins)." });
     }
 
     const nextType = VALID_TYPES.has(taskType) ? taskType : "ASSIGNMENT";
@@ -208,9 +211,9 @@ exports.updateTask = async (req, res) => {
       updates.dueDate = dueDate;
     }
     if (estimatedMinutes !== undefined) {
-      const mins = Number(estimatedMinutes);
-      if (Number.isNaN(mins) || mins < 5 || mins > 1440) {
-        return res.status(400).json({ error: "Study time must be between 5 minutes and 24 hours (1440 mins)." });
+      const mins = estimatedMinutes === null || estimatedMinutes === "" ? 0 : Number(estimatedMinutes);
+      if (Number.isNaN(mins) || mins < 0 || mins > 1440) {
+        return res.status(400).json({ error: "Estimated study time must be between 0 and 24 hours (1440 mins)." });
       }
       updates.estimatedMinutes = Math.round(mins);
     }

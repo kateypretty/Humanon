@@ -11,7 +11,7 @@ function getAccentColor(task, overdue) {
 }
 
 function formatTaskType(type) {
-  const map = { ASSIGNMENT: "Assignment", QUIZ: "Quiz", EXAM: "Exam", PROJECT: "Project" };
+  const map = { ASSIGNMENT: "Assignment", QUIZ: "Quiz", EXAM: "Exam", PROJECT: "Project", OTHERS: "Others" };
   return map[type] || type || "Task";
 }
 
@@ -49,8 +49,6 @@ export async function loadDashboard() {
 
     document.getElementById("workload-today").textContent = `${dueToday} due today`;
     document.getElementById("workload-week").textContent = `${dueWeek} this week`;
-    const estEl = document.getElementById("workload-est");
-    if (estEl) estEl.textContent = `${formatDuration(totalStudyMins)} study load`;
     document.getElementById("completion-pct").textContent = `${pct}%`;
     document.getElementById("completion-bar").style.width = `${pct}%`;
 
@@ -100,7 +98,7 @@ export async function loadDashboard() {
                   </div>
                   <div class="mt-2 flex items-center justify-between gap-2">
                     <p class="text-[11px] ${over ? "font-semibold text-rose-500" : "text-slate-500"}">
-                      ${escapeHtml(formatTimeUntil(t.dueDate))} • ${formatDuration(t.estimatedMinutes)}
+                      ${escapeHtml(formatTimeUntil(t.dueDate))}${Number(t.estimatedMinutes) > 0 ? ` \u2022 ${formatDuration(t.estimatedMinutes)}` : ""}
                     </p>
                     <a href="/focus.html?taskId=${t.id}" class="neu-pill inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-bold hover:opacity-80">
                       <i data-lucide="timer" class="h-3 w-3"></i>
@@ -139,7 +137,7 @@ export async function loadDashboard() {
                         ${over ? '<span class="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">OVERDUE</span>' : ""}
                       </div>
                       <p class="mt-1 text-xs text-slate-500">
-                        ${escapeHtml(formatTaskType(t.taskType))} • Due ${formatDueDate(t.dueDate)} • ${formatDuration(t.estimatedMinutes)}${subs.length ? ` • ${subsDone}/${subs.length} steps` : ""}
+                        ${escapeHtml(formatTaskType(t.taskType))} \u2022 Due ${formatDueDate(t.dueDate)}${Number(t.estimatedMinutes) > 0 ? ` \u2022 ${formatDuration(t.estimatedMinutes)}` : ""}${subs.length ? ` \u2022 ${subsDone}/${subs.length} steps` : ""}
                       </p>
                     </div>
                   </div>

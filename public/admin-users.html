@@ -12,37 +12,71 @@
 </head>
 <body>
   <div id="app-shell">
-    <div id="admin-root" class="mx-auto max-w-6xl space-y-5">
-      <div class="neu-card flex flex-wrap items-center justify-between gap-3 p-5">
+    <div id="admin-root" class="mx-auto max-w-6xl space-y-4">
+      <!-- Top Row: Filter Pills + Export CSV (matches My Tasks) -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div id="admin-user-filters" class="flex flex-wrap items-center gap-2">
-          <button type="button" data-user-filter="ALL" class="neu-pill active px-3.5 py-1.5 text-xs">All</button>
-          <button type="button" data-user-filter="STUDENT" class="neu-pill px-3.5 py-1.5 text-xs">Students</button>
-          <button type="button" data-user-filter="ADMIN" class="neu-pill px-3.5 py-1.5 text-xs">Admins</button>
-          <button type="button" data-user-filter="ACTIVE" class="neu-pill px-3.5 py-1.5 text-xs">Active</button>
-          <button type="button" data-user-filter="DEACTIVATED" class="neu-pill px-3.5 py-1.5 text-xs">Deactivated</button>
+          <button type="button" data-user-filter="ALL" class="neu-pill active px-3.5 py-1.5 text-xs font-bold">All</button>
+          <button type="button" data-user-filter="ACTIVE" class="neu-pill px-3.5 py-1.5 text-xs font-bold">Active</button>
+          <button type="button" data-user-filter="DEACTIVATED" class="neu-pill px-3.5 py-1.5 text-xs font-bold">Deactivated</button>
         </div>
-        <input id="admin-user-search" type="search" placeholder="Search by name, username, or email..."
-          class="neu-input w-full px-3.5 py-2 text-xs sm:w-72" />
+        <button id="export-students-csv-btn" type="button" class="neu-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold">
+          <i data-lucide="download" class="h-3.5 w-3.5"></i>
+          <span>Export CSV</span>
+        </button>
       </div>
 
-      <div id="admin-users-list" class="space-y-3"></div>
 
-      <dialog id="deactivation-dialog" aria-labelledby="deactivation-title"
-        class="neu-modal-panel m-auto w-11/12 max-w-sm p-6 backdrop:bg-black/50">
-        <form method="dialog" class="space-y-4">
-          <h2 id="deactivation-title" class="text-base font-extrabold">Deactivate account</h2>
-          <p id="deactivation-account" class="text-sm text-slate-500"></p>
-          <label for="deactivation-reason" class="block space-y-1.5 text-sm font-bold">
-            <span>Reason for deactivation</span>
-            <textarea id="deactivation-reason" name="reason" rows="3" maxlength="500" required autofocus
-              class="neu-input w-full px-3 py-2 font-normal"></textarea>
-          </label>
-          <div class="flex justify-end gap-2.5">
-            <button type="submit" value="cancel" formnovalidate class="neu-btn px-4 py-2 text-xs font-bold">Cancel</button>
-            <button type="submit" value="deactivate" class="neu-btn px-4 py-2 text-xs font-bold text-rose-600 dark:text-rose-400">Deactivate</button>
-          </div>
-        </form>
-      </dialog>
+      <!-- Search, Sort & Clear Bar -->
+      <form id="admin-user-filter-form" class="neu-card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-12">
+        <input id="admin-user-search" type="search" placeholder="Search by name, username, or email..."
+          class="neu-input px-3.5 py-2 text-sm lg:col-span-7" />
+        <select id="admin-user-sort" class="neu-input px-3 py-2 text-sm lg:col-span-4">
+          <option value="newest">Sort by Newest</option>
+          <option value="name">Sort by Name (A–Z)</option>
+          <option value="tasks">Most Tasks First</option>
+          <option value="focus">Most Study Time First</option>
+        </select>
+        <button id="admin-user-clear-btn" type="button" class="neu-btn px-3 py-2 text-xs font-bold lg:col-span-1">Clear</button>
+      </form>
+
+      <!-- Student Cards List -->
+      <div id="admin-users-list" class="space-y-3.5"></div>
+    </div>
+  </div>
+
+  <!-- Deactivation Reason Dialog (outside #app-shell so no space-y margin offset) -->
+  <dialog id="deactivation-dialog" aria-labelledby="deactivation-title"
+    class="neu-modal-panel m-auto w-11/12 max-w-sm p-6 backdrop:bg-slate-950/55">
+    <form method="dialog" class="space-y-4">
+      <h2 id="deactivation-title" class="text-base font-extrabold">Deactivate Student Account</h2>
+      <p id="deactivation-account" class="text-sm text-slate-500"></p>
+      <label for="deactivation-reason" class="block space-y-1.5 text-sm font-bold">
+        <span>Reason for deactivation</span>
+        <textarea id="deactivation-reason" name="reason" rows="3" maxlength="500" required autofocus
+          class="neu-input w-full px-3 py-2 font-normal"></textarea>
+      </label>
+      <div class="flex justify-end gap-2.5">
+        <button type="submit" value="cancel" formnovalidate class="neu-btn px-4 py-2 text-xs font-bold">Cancel</button>
+        <button type="submit" value="deactivate" class="neu-btn px-4 py-2 text-xs font-bold text-rose-600 dark:text-rose-400">Deactivate</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- View Student Details Modal (outside #app-shell so backdrop covers 100% of viewport with no white top bar) -->
+  <div id="view-student-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs">
+    <div class="neu-modal-panel max-h-[90vh] w-full max-w-xl overflow-y-auto p-6 sm:p-7">
+      <div class="mb-5 flex items-center justify-between border-b border-slate-300/20 pb-4">
+        <div>
+          <h2 class="text-lg font-extrabold tracking-tight">Student Details</h2>
+          <p class="mt-0.5 text-xs text-slate-500">View account details and study progress</p>
+        </div>
+        <button id="close-view-student-modal" type="button" class="neu-btn flex h-9 w-9 items-center justify-center rounded-xl" aria-label="Close modal">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <div id="view-student-body" class="space-y-4"></div>
     </div>
   </div>
 
@@ -52,9 +86,9 @@
 
     await initLayout({
       title: "User Management",
-      subtitle: "Search users, update roles, or pause account access",
+      subtitle: "View student accounts and manage account access",
       waitForData: true,
-      loadingText: "Loading user accounts...",
+      loadingText: "Loading student accounts...",
     });
 
     initAdminUsersPage({ rootEl: document.getElementById("admin-root") });

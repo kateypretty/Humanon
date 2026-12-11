@@ -23,7 +23,7 @@ function getStatusLabel(status) {
 }
 
 function formatTaskType(type) {
-  const map = { ASSIGNMENT: "Assignment", QUIZ: "Quiz", EXAM: "Exam", PROJECT: "Project" };
+  const map = { ASSIGNMENT: "Assignment", QUIZ: "Quiz", EXAM: "Exam", PROJECT: "Project", OTHERS: "Others" };
   return map[type] || type || "Task";
 }
 
@@ -50,7 +50,7 @@ function exportTasksToCsv(tasks) {
     getStatusLabel(t.status),
     t.recurrence || "NONE",
     formatDueDate(t.dueDate),
-    formatDuration(t.estimatedMinutes),
+    Number(t.estimatedMinutes) > 0 ? formatDuration(t.estimatedMinutes) : "Optional",
     (t.description || "").replaceAll("\n", " "),
   ]);
   const csv = [header, ...rows]
@@ -103,20 +103,24 @@ export function initTasksPage({
     } catch {}
   }
 
-  function applyQuickRange(tasks) {
+  function filterByQuick(tasks, filterKey) {
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
     const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
     const endOfWeek = new Date(startOfToday.getTime() + 7 * 24 * 60 * 60 * 1000);
-    if (activeQuickFilter === "TODAY") {
+    if (filterKey === "TODAY") {
       return tasks.filter((t) => t.status !== "COMPLETED" && new Date(t.dueDate) >= startOfToday && new Date(t.dueDate) <= endOfToday);
     }
-    if (activeQuickFilter === "WEEK") {
+    if (filterKey === "WEEK") {
       return tasks.filter((t) => t.status !== "COMPLETED" && new Date(t.dueDate) >= startOfToday && new Date(t.dueDate) <= endOfWeek);
     }
-    if (activeQuickFilter === "OVERDUE") return tasks.filter((t) => isTaskOverdue(t));
-    if (activeQuickFilter === "COMPLETED") return tasks.filter((t) => t.status === "COMPLETED");
+    if (filterKey === "OVERDUE") return tasks.filter((t) => isTaskOverdue(t));
+    if (filterKey === "COMPLETED") return tasks.filter((t) => t.status === "COMPLETED");
     return tasks;
+  }
+
+  function applyQuickRange(tasks) {
+    return filterByQuick(tasks, activeQuickFilter);
   }
 
   function renderTrashList(tasks) {
@@ -188,7 +192,7 @@ export function initTasksPage({
 
                           <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] ${overdue ? "font-semibold text-rose-500" : "text-slate-500"}">
                             <span class="inline-flex items-center gap-1"><i data-lucide="calendar" class="h-3 w-3"></i>${formatDueDate(t.dueDate)}</span>
-                            <span class="inline-flex items-center gap-1"><i data-lucide="clock" class="h-3 w-3"></i>${formatDuration(t.estimatedMinutes)}</span>
+                            ${Number(t.estimatedMinutes) > 0 ? `<span class="inline-flex items-center gap-1"><i data-lucide="clock" class="h-3 w-3"></i>${formatDuration(t.estimatedMinutes)}</span>` : ""}
                           </div>
 
                           ${
@@ -279,9 +283,13 @@ export function initTasksPage({
                         <span class="neu-inset inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold">
                           <i data-lucide="calendar" class="h-3 w-3"></i>Due ${formatDueDate(t.dueDate)} (${escapeHtml(formatTimeUntil(t.dueDate))})
                         </span>
-                        <span class="neu-inset inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold">
-                          <i data-lucide="clock" class="h-3 w-3"></i>Est. ${formatDuration(t.estimatedMinutes)}
-                        </span>
+                        ${
+                          Number(t.estimatedMinutes) > 0
+                            ? `<span class="neu-inset inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold">
+                                 <i data-lucide="clock" class="h-3 w-3"></i>Est. ${formatDuration(t.estimatedMinutes)}
+                               </span>`
+                            : ""
+                        }
                       </div>
 
                       ${t.description ? `<p class="mt-2.5 text-xs leading-relaxed text-slate-500">${escapeHtml(t.description)}</p>` : ""}
@@ -338,20 +346,34 @@ export function initTasksPage({
 
   async function loadTasks() {
     try {
-      const params = new URLSearchParams();
+      const activeParams = new URLSearchParams();
       if (filterForm) {
         const fd = new FormData(filterForm);
-        for (const [k, v] of fd.entries()) if (v) params.set(k, v);
+        for (const [k, v] of fd.entries()) if (v) activeParams.set(k, v);
       }
-      if (activeQuickFilter === "TRASH") params.set("trashed", "true");
+      const trashParams = new URLSearchParams(activeParams);
+      trashParams.set("trashed", "true");
 
-      const { data = [] } = await apiRequest(`/tasks?${params.toString()}`);
-      currentTasks = activeQuickFilter === "TRASH" ? data : applyQuickRange(data);
+      const [activeRes, trashRes] = await Promise.all([
+        apiRequest(`/tasks?${activeParams.toString()}`),
+        apiRequest(`/tasks?${trashParams.toString()}`),
+      ]);
+      const activeData = activeRes?.data || [];
+      const trashData = trashRes?.data || [];
 
-      if (countEl) {
-        const label = activeQuickFilter === "TRASH" ? "in trash" : currentTasks.length === 1 ? "task" : "tasks";
-        countEl.textContent = `${currentTasks.length} ${label}`;
-      }
+      const quickLabels = {
+        ALL: `All (${activeData.length})`,
+        TODAY: `Due Today (${filterByQuick(activeData, "TODAY").length})`,
+        WEEK: `This Week (${filterByQuick(activeData, "WEEK").length})`,
+        OVERDUE: `Overdue (${filterByQuick(activeData, "OVERDUE").length})`,
+        COMPLETED: `Completed (${filterByQuick(activeData, "COMPLETED").length})`,
+        TRASH: `Trash (${trashData.length})`,
+      };
+      quickPillsEl?.querySelectorAll("[data-quick]").forEach((btn) => {
+        if (quickLabels[btn.dataset.quick]) btn.textContent = quickLabels[btn.dataset.quick];
+      });
+
+      currentTasks = activeQuickFilter === "TRASH" ? trashData : applyQuickRange(activeData);
 
       if (activeQuickFilter === "TRASH") renderTrashList(currentTasks);
       else if (viewMode === "KANBAN") renderKanbanBoard(currentTasks);
@@ -509,9 +531,24 @@ export function initTasksPage({
       const subs = (task.subtasks || []).map((s, idx) =>
         idx === Number(subCheck.dataset.subIdx) ? { ...s, done: subCheck.checked } : s
       );
+      const anyChecked = subs.some((s) => Boolean(s.done));
+      const allChecked = subs.length > 0 && subs.every((s) => Boolean(s.done));
+      const nextStatus = allChecked ? "COMPLETED" : anyChecked ? "IN_PROGRESS" : "PENDING";
+      const payload = { subtasks: subs };
+      if (subs.length > 0 && nextStatus !== task.status) {
+        payload.status = nextStatus;
+      }
       try {
-        await apiRequest(`/tasks/${task.id}`, { method: "PUT", body: JSON.stringify({ subtasks: subs }) });
+        const res = await apiRequest(`/tasks/${task.id}`, { method: "PUT", body: JSON.stringify(payload) });
+        if (payload.status) {
+          showToast(
+            res?.spawnedNext
+              ? "Task done! Next recurring task created."
+              : `Status updated to ${getStatusLabel(payload.status)}`
+          );
+        }
         await loadTasks();
+        refreshNotificationBadge();
       } catch (err) {
         showToast(err.message, "error");
       }

@@ -80,21 +80,29 @@ exports.register = async (req, res) => {
     const email = String(req.body.email || "").trim().toLowerCase();
     const password = String(req.body.password || "");
 
+    const totalUsers = await User.count();
+    const role = totalUsers === 0 ? "ADMIN" : "STUDENT";
+    const isStudent = role !== "ADMIN";
+
     if (!NAME_RE.test(firstName)) {
       return res.status(400).json({ error: "Please enter a valid first name (at least 2 letters)." });
     }
-    if (middleName && !/^[a-zA-ZÀ-ÿ\s'.-]{1,60}$/.test(middleName)) {
+    if (middleName && !/^[a-zA-Z\u00C0-\u00FF\s'.-]{1,60}$/.test(middleName)) {
       return res.status(400).json({ error: "Middle name contains invalid characters." });
     }
-    if (!NAME_RE.test(lastName)) {
+    if (isStudent ? !NAME_RE.test(lastName) : (lastName && !NAME_RE.test(lastName))) {
       return res.status(400).json({ error: "Please enter a valid last name (at least 2 letters)." });
     }
 
-    const dobCheck = validateBirthDate(dateOfBirth);
-    if (dobCheck.error) return res.status(400).json({ error: dobCheck.error });
+    let validDob = null;
+    if (isStudent || dateOfBirth) {
+      const dobCheck = validateBirthDate(dateOfBirth);
+      if (dobCheck.error) return res.status(400).json({ error: dobCheck.error });
+      validDob = dobCheck.value;
+    }
 
     if (!USERNAME_RE.test(username)) {
-      return res.status(400).json({ error: "Username must be 3–30 characters (letters, numbers, dots, or underscores)." });
+      return res.status(400).json({ error: "Username must be 3-30 characters (letters, numbers, dots, or underscores)." });
     }
     if (!EMAIL_RE.test(email)) {
       return res.status(400).json({ error: "Please enter a valid email address." });
@@ -103,8 +111,6 @@ exports.register = async (req, res) => {
     const pwErr = validatePasswordStrength(password);
     if (pwErr) return res.status(400).json({ error: pwErr });
 
-    const totalUsers = await User.count();
-    const role = totalUsers === 0 ? "ADMIN" : "STUDENT";
     const fullName = buildFullName(firstName, middleName, lastName);
 
     const passwordHash = await bcrypt.hash(password, 10);
@@ -113,7 +119,7 @@ exports.register = async (req, res) => {
       firstName,
       middleName,
       lastName,
-      dateOfBirth: dobCheck.value,
+      dateOfBirth: validDob,
       username,
       email,
       passwordHash,
@@ -187,6 +193,27 @@ exports.updateSettings = async (req, res) => {
   }
 };
 
+exports.updateProfilePhoto = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.user.id);
+    if (!user) return res.status(404).json({ error: "User not found." });
+
+    const pic = String(req.body?.profilePicture || "").trim();
+    if (pic !== "" && (!IMAGE_DATA_URL_RE.test(pic) || pic.length > 3_200_000)) {
+      return res.status(400).json({ error: "Profile photo must be PNG, JPG, or WEBP under 2 MB." });
+    }
+
+    await user.update({ profilePicture: pic });
+    return res.status(200).json({
+      message: pic ? "Profile photo saved." : "Profile photo removed.",
+      token: signToken(user),
+      user: sanitizeUser(user),
+    });
+  } catch (err) {
+    return res.status(400).json({ error: err.errors?.[0]?.message || err.message });
+  }
+};
+
 exports.updateProfile = async (req, res) => {
   try {
     const user = await User.findByPk(req.user.id);
@@ -195,23 +222,28 @@ exports.updateProfile = async (req, res) => {
     const firstName = String(req.body.firstName ?? user.firstName ?? "").trim();
     const middleName = String(req.body.middleName ?? "").trim();
     const lastName = String(req.body.lastName ?? user.lastName ?? "").trim();
-    const dateOfBirth = req.body.dateOfBirth !== undefined ? String(req.body.dateOfBirth || "").trim() : user.dateOfBirth;
+    const dateOfBirth = req.body.dateOfBirth !== undefined ? String(req.body.dateOfBirth || "").trim() : (user.dateOfBirth || "");
     const username = String(req.body.username || "").trim();
     const email = String(req.body.email || "").trim().toLowerCase();
     const { currentPassword, newPassword, profilePicture } = req.body;
+    const isStudent = user.role !== "ADMIN";
 
-    if (!NAME_RE.test(firstName)) {
+    if (isStudent ? !NAME_RE.test(firstName) : (firstName && !NAME_RE.test(firstName))) {
       return res.status(400).json({ error: "Please enter a valid first name (at least 2 letters)." });
     }
     if (middleName && !/^[a-zA-ZÀ-ÿ\s'.-]{1,60}$/.test(middleName)) {
       return res.status(400).json({ error: "Middle name contains invalid characters." });
     }
-    if (!NAME_RE.test(lastName)) {
+    if (isStudent ? !NAME_RE.test(lastName) : (lastName && !NAME_RE.test(lastName))) {
       return res.status(400).json({ error: "Please enter a valid last name (at least 2 letters)." });
     }
 
-    const dobCheck = validateBirthDate(dateOfBirth);
-    if (dobCheck.error) return res.status(400).json({ error: dobCheck.error });
+    let validDob = null;
+    if (isStudent || dateOfBirth) {
+      const dobCheck = validateBirthDate(dateOfBirth);
+      if (dobCheck.error) return res.status(400).json({ error: dobCheck.error });
+      validDob = dobCheck.value;
+    }
 
     if (!USERNAME_RE.test(username)) {
       return res.status(400).json({ error: "Username must be 3–30 characters (letters, numbers, dots, or underscores)." });
@@ -224,8 +256,8 @@ exports.updateProfile = async (req, res) => {
       firstName,
       middleName,
       lastName,
-      name: buildFullName(firstName, middleName, lastName),
-      dateOfBirth: dobCheck.value,
+      name: buildFullName(firstName, middleName, lastName) || user.name || username,
+      dateOfBirth: validDob,
       username,
       email,
     };

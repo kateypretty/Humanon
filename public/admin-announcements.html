@@ -14,69 +14,126 @@
   <div id="app-shell">
     <div id="admin-root" class="mx-auto max-w-6xl space-y-6">
       <div class="grid gap-6 lg:grid-cols-5">
-        <form id="announcement-form" class="neu-card space-y-4 p-6 lg:col-span-2">
-          <h2 class="text-base font-extrabold tracking-tight">Post New Announcement</h2>
-          <p class="text-xs text-slate-500">Publish to all students or choose a course, year level, or both.</p>
-          <div>
-            <label for="announcement-title" class="mb-1 block text-xs font-semibold uppercase text-slate-500">Title</label>
-            <input id="announcement-title" type="text" name="title" maxlength="160" required placeholder="e.g., Midterm Week Reminder" class="neu-input w-full px-3.5 py-2 text-sm" />
+        <!-- Left: Post New Announcement -->
+        <form id="announcement-form" class="neu-card space-y-4 p-6 lg:col-span-2" novalidate>
+          <div class="border-b border-slate-300/20 pb-3.5">
+            <h2 class="text-base font-extrabold tracking-tight">Post New Announcement</h2>
+            <p class="mt-0.5 text-xs text-slate-500">Send an update to all student accounts</p>
           </div>
-          <label class="block space-y-1.5 text-xs font-semibold">
-            <span>Priority level</span>
-            <select name="level" class="neu-input w-full px-3 py-2 text-sm">
-              <option value="INFO">Info</option>
-              <option value="WARNING">Warning</option>
-              <option value="URGENT">Urgent</option>
-            </select>
-          </label>
-          <fieldset class="grid gap-3 sm:grid-cols-2">
-            <legend class="mb-2 text-xs font-bold">Schedule (your local time)</legend>
-            <label class="block space-y-1.5 text-xs font-semibold">
-              <span>Publish at (optional)</span>
-              <input type="datetime-local" name="publishAt" class="neu-input w-full px-3 py-2 text-sm" />
-            </label>
-            <label class="block space-y-1.5 text-xs font-semibold">
-              <span>Expires at (optional)</span>
-              <input type="datetime-local" name="expiresAt" class="neu-input w-full px-3 py-2 text-sm" />
-            </label>
-          </fieldset>
-          <fieldset class="space-y-2">
-            <legend class="mb-2 text-xs font-bold">Audience</legend>
-            <div class="grid gap-3 sm:grid-cols-2">
-              <label class="block space-y-1.5 text-xs font-semibold">
-                <span>Course</span>
-                <select name="targetCourse" class="neu-input w-full px-3 py-2 text-sm">
-                  <option value="">All courses</option>
-                </select>
-              </label>
-              <label class="block space-y-1.5 text-xs font-semibold">
-                <span>Year level</span>
-                <select name="targetYearLevel" class="neu-input w-full px-3 py-2 text-sm">
-                  <option value="">All year levels</option>
-                </select>
-              </label>
+
+          <div id="ann-form-error" class="hidden rounded-xl bg-rose-500/15 px-3.5 py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400"></div>
+
+          <input type="hidden" name="level" id="ann-level-input" value="INFO" />
+
+          <div>
+            <label for="announcement-title" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Title</label>
+            <input id="announcement-title" type="text" name="title" maxlength="160" required
+              class="neu-input w-full px-3.5 py-2 text-sm" />
+          </div>
+
+          <div class="neu-inset space-y-2 p-3.5">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Priority Level</label>
+            <div id="ann-level-pills" class="grid grid-cols-3 gap-2">
+              <button type="button" data-ann-level="INFO" class="neu-pill active flex items-center justify-center gap-1.5 py-2 text-xs font-bold">
+                <span class="h-2 w-2 rounded-full bg-sky-500"></span>
+                <span>Info</span>
+              </button>
+              <button type="button" data-ann-level="WARNING" class="neu-pill flex items-center justify-center gap-1.5 py-2 text-xs font-bold">
+                <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+                <span>Warning</span>
+              </button>
+              <button type="button" data-ann-level="URGENT" class="neu-pill flex items-center justify-center gap-1.5 py-2 text-xs font-bold">
+                <span class="h-2 w-2 rounded-full bg-rose-500"></span>
+                <span>Urgent</span>
+              </button>
             </div>
-            <p id="announcement-audience-hint" class="text-xs text-slate-500" role="status"></p>
-          </fieldset>
-          <div>
-            <label for="announcement-message" class="mb-1 block text-xs font-semibold uppercase text-slate-500">Message</label>
-            <textarea id="announcement-message" name="body" rows="4" required placeholder="Write a short message for the selected audience..." class="neu-input w-full px-3.5 py-2 text-sm"></textarea>
           </div>
-          <details class="space-y-2">
-            <summary class="cursor-pointer text-sm font-bold">Preview announcement</summary>
-            <div class="neu-inset space-y-1 p-3">
-              <p id="announcement-preview-audience" class="text-xs text-slate-500"></p>
-              <p id="announcement-preview-title" class="break-words text-sm font-bold"></p>
-              <p id="announcement-preview-body" class="whitespace-pre-wrap break-words text-sm"></p>
+
+          <!-- Collapsible Schedule & Expiration (Optional) -->
+          <details id="ann-schedule-details" class="neu-inset p-3.5">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-2">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Schedule &amp; Expiration (Optional)</p>
+                <p class="mt-0.5 text-[11px] text-slate-400">Default: Publishes right now with no expiration</p>
+              </div>
+              <i data-lucide="chevron-down" class="h-4 w-4 shrink-0 text-slate-400"></i>
+            </summary>
+
+            <div class="mt-3.5 space-y-3 border-t border-slate-300/20 pt-3">
+              <div class="flex justify-end">
+                <button type="button" id="ann-clear-schedule-btn" class="text-[11px] font-bold text-slate-500 hover:underline">Clear Schedule</button>
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="ann-publish-date" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Publish Date &amp; Time</label>
+                <input id="ann-publish-date" type="date" class="neu-input w-full px-3 py-1.5 text-xs font-semibold" />
+                <div class="grid grid-cols-3 gap-2">
+                  <select id="ann-publish-hr" aria-label="Publish hour" class="neu-input px-2.5 py-1.5 text-xs font-bold"></select>
+                  <select id="ann-publish-min" aria-label="Publish minute" class="neu-input px-2.5 py-1.5 text-xs font-bold"></select>
+                  <select id="ann-publish-ampm" aria-label="Publish AM/PM" class="neu-input px-2.5 py-1.5 text-xs font-bold">
+                    <option value="AM">AM</option>
+                    <option value="PM" selected>PM</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="space-y-1.5 border-t border-slate-300/20 pt-2.5">
+                <label for="ann-expire-date" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Expiration Date &amp; Time</label>
+                <input id="ann-expire-date" type="date" class="neu-input w-full px-3 py-1.5 text-xs font-semibold" />
+                <div class="grid grid-cols-3 gap-2">
+                  <select id="ann-expire-hr" aria-label="Expiry hour" class="neu-input px-2.5 py-1.5 text-xs font-bold"></select>
+                  <select id="ann-expire-min" aria-label="Expiry minute" class="neu-input px-2.5 py-1.5 text-xs font-bold"></select>
+                  <select id="ann-expire-ampm" aria-label="Expiry AM/PM" class="neu-input px-2.5 py-1.5 text-xs font-bold">
+                    <option value="AM">AM</option>
+                    <option value="PM" selected>PM</option>
+                  </select>
+                </div>
+              </div>
             </div>
           </details>
+
+          <div>
+            <div class="mb-1 flex items-center justify-between">
+              <label for="announcement-message" class="text-xs font-bold uppercase tracking-wider text-slate-500">Message</label>
+              <span id="ann-char-count" class="text-[10px] font-semibold text-slate-400">0 chars</span>
+            </div>
+            <textarea id="announcement-message" name="body" rows="3" required placeholder="Write a clear message for all students..."
+              class="neu-input w-full px-3.5 py-2 text-sm"></textarea>
+          </div>
+
+          <div class="neu-inset space-y-1.5 p-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Live Preview</span>
+              <span id="announcement-preview-audience" class="neu-pill px-2 py-0.5 text-[10px] font-bold">INFO • All Students</span>
+            </div>
+            <p id="announcement-preview-title" class="break-words text-sm font-extrabold">Announcement title</p>
+            <p id="announcement-preview-body" class="whitespace-pre-wrap break-words text-xs text-slate-500">Announcement message</p>
+          </div>
+
           <button id="ann-submit-btn" type="submit" class="neu-btn-primary flex w-full items-center justify-center gap-2 py-2.5 text-sm font-bold">
+            <i data-lucide="send" class="h-4 w-4"></i>
             <span>Publish Announcement</span>
           </button>
         </form>
 
+        <!-- Right: Announcement History -->
         <div class="neu-card space-y-4 p-6 lg:col-span-3">
-          <h2 class="text-base font-extrabold tracking-tight">Announcement History</h2>
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300/20 pb-3.5">
+            <div>
+              <h2 class="text-base font-extrabold tracking-tight">Announcement History</h2>
+            </div>
+            <input id="ann-search" type="search" placeholder="Search announcements..."
+              class="neu-input w-full px-3.5 py-1.5 text-xs sm:w-56" />
+          </div>
+
+          <div id="ann-filter-pills" class="flex flex-wrap items-center gap-2">
+            <button type="button" data-ann-filter="ALL" class="neu-pill active px-3 py-1 text-xs font-bold">All</button>
+            <button type="button" data-ann-filter="Published" class="neu-pill px-3 py-1 text-xs font-bold">Published</button>
+            <button type="button" data-ann-filter="Scheduled" class="neu-pill px-3 py-1 text-xs font-bold">Scheduled</button>
+            <button type="button" data-ann-filter="Expired" class="neu-pill px-3 py-1 text-xs font-bold">Expired</button>
+            <button type="button" data-ann-filter="Archived" class="neu-pill px-3 py-1 text-xs font-bold">Archived</button>
+          </div>
+
           <div id="announcement-list" class="space-y-3"></div>
         </div>
       </div>
@@ -89,7 +146,7 @@
 
     await initLayout({
       title: "Announcements",
-      subtitle: "Publish now or schedule updates for student groups",
+      subtitle: "Publish announcements or schedule updates for all students",
       waitForData: true,
       loadingText: "Loading announcements...",
     });

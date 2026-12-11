@@ -4,21 +4,23 @@
   <script>try{if((localStorage.getItem("humanon_theme")||"light")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Overview — Humanon</title>
+  <title>Dashboard — Humanon Admin</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: "class" };</script>
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="/css/neumorphism.css" />
 </head>
 <body>
   <div id="app-shell">
     <div id="admin-root" class="mx-auto max-w-6xl space-y-6">
+      <!-- KPI Row -->
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="neu-card flex items-center justify-between p-5">
           <div>
-            <p class="text-[11px] font-bold uppercase text-slate-500">Total Users</p>
-            <p id="adm-total-users" class="mt-2 text-2xl font-extrabold">0</p>
-            <p id="adm-active-users" class="mt-1 text-xs text-slate-500"></p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Users</p>
+            <p id="adm-total-users" class="mt-1.5 text-2xl font-extrabold">0</p>
+            <p id="adm-active-users" class="mt-1 text-[11px] text-slate-500"></p>
           </div>
           <div class="neu-icon-well flex h-11 w-11 items-center justify-center">
             <i data-lucide="users" class="h-5 w-5"></i>
@@ -26,9 +28,9 @@
         </div>
         <div class="neu-card flex items-center justify-between p-5">
           <div>
-            <p class="text-[11px] font-bold uppercase text-slate-500">All Tasks</p>
-            <p id="adm-total-tasks" class="mt-2 text-2xl font-extrabold">0</p>
-            <p id="adm-task-meta" class="mt-1 text-xs text-slate-500"></p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">All Tasks</p>
+            <p id="adm-total-tasks" class="mt-1.5 text-2xl font-extrabold">0</p>
+            <p id="adm-task-meta" class="mt-1 text-[11px] text-slate-500"></p>
           </div>
           <div class="neu-icon-well flex h-11 w-11 items-center justify-center">
             <i data-lucide="layers" class="h-5 w-5"></i>
@@ -36,9 +38,9 @@
         </div>
         <div class="neu-card flex items-center justify-between p-5">
           <div>
-            <p class="text-[11px] font-bold uppercase text-slate-500">Total Focus Time</p>
-            <p id="adm-focus-mins" class="mt-2 text-2xl font-extrabold">0m</p>
-            <p id="adm-subjects-count" class="mt-1 text-xs text-slate-500"></p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Study Time</p>
+            <p id="adm-focus-mins" class="mt-1.5 text-2xl font-extrabold">0m</p>
+            <p id="adm-subjects-count" class="mt-1 text-[11px] text-slate-500"></p>
           </div>
           <div class="neu-icon-well flex h-11 w-11 items-center justify-center">
             <i data-lucide="clock" class="h-5 w-5"></i>
@@ -46,16 +48,41 @@
         </div>
         <div class="neu-card flex items-center justify-between p-5">
           <div>
-            <p class="text-[11px] font-bold uppercase text-slate-500">Active Updates</p>
-            <p id="adm-ann-count" class="mt-2 text-2xl font-extrabold">0</p>
-            <p class="mt-1 text-xs text-slate-500">Published announcements</p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Student Requests</p>
+            <p id="adm-support-total" class="mt-1.5 text-2xl font-extrabold">0</p>
+            <p id="adm-support-meta" class="mt-1 text-[11px] text-slate-500">0 open &bull; 0 resolved</p>
           </div>
           <div class="neu-icon-well flex h-11 w-11 items-center justify-center">
-            <i data-lucide="megaphone" class="h-5 w-5"></i>
+            <i data-lucide="life-buoy" class="h-5 w-5"></i>
           </div>
         </div>
       </div>
 
+      <!-- Charts Row -->
+      <div class="grid gap-6 lg:grid-cols-3">
+        <div class="neu-card p-6 lg:col-span-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold tracking-tight">Last 7 Days Activity</h2>
+              <p class="mt-0.5 text-xs text-slate-500">Total study minutes and tasks added across all students</p>
+            </div>
+            <a href="/admin-engagement.html" class="neu-pill px-3 py-1 text-xs font-bold hover:opacity-80">Engagement →</a>
+          </div>
+          <div class="mt-4 h-64">
+            <canvas id="adm-activity-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="neu-card p-6">
+          <h2 class="text-base font-extrabold tracking-tight">Task Status</h2>
+          <p class="mt-0.5 text-xs text-slate-500">All student tasks by status</p>
+          <div class="mt-4 flex h-64 items-center justify-center">
+            <canvas id="adm-tasks-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Accounts & Announcements -->
       <div class="grid gap-6 lg:grid-cols-2">
         <div class="neu-card space-y-4 p-6">
           <div class="flex items-center justify-between">
@@ -81,10 +108,10 @@
     import { initAdminOverviewPage } from "/js/admin.js";
 
     await initLayout({
-      title: "Admin Overview",
-      subtitle: "See platform totals, recent accounts, and announcements",
+      title: "Dashboard",
+      subtitle: "See platform totals, charts, recent accounts, and announcements",
       waitForData: true,
-      loadingText: "Loading admin overview...",
+      loadingText: "Loading dashboard...",
     });
 
     initAdminOverviewPage({ rootEl: document.getElementById("admin-root") });

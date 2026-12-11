@@ -10,7 +10,7 @@ const Task = sequelize.define(
     priority: { type: DataTypes.INTEGER, defaultValue: 2 },
     status: { type: DataTypes.STRING(20), defaultValue: "PENDING" },
     dueDate: { type: DataTypes.DATE, allowNull: false },
-    estimatedMinutes: { type: DataTypes.INTEGER, defaultValue: 60 },
+    estimatedMinutes: { type: DataTypes.INTEGER, defaultValue: 0 },
     subtasks: { type: DataTypes.JSONB, defaultValue: [] },
     recurrence: { type: DataTypes.STRING(20), defaultValue: "NONE" },
     completedAt: { type: DataTypes.DATE, allowNull: true },

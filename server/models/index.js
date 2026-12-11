@@ -7,6 +7,7 @@ const Announcement = require("./Announcement");
 const Notification = require("./Notification");
 const AdminActivity = require("./AdminActivity");
 const SupportTicket = require("./SupportTicket");
+const SupportMessage = require("./SupportMessage");
 
 User.hasMany(Subject, { foreignKey: "userId", onDelete: "CASCADE" });
 Subject.belongsTo(User, { foreignKey: "userId" });
@@ -41,4 +42,29 @@ SupportTicket.belongsTo(User, {
   onDelete: "CASCADE",
 });
 
-module.exports = { sequelize, User, Subject, Task, StudySession, Announcement, Notification, AdminActivity, SupportTicket };
+SupportTicket.hasMany(SupportMessage, {
+  as: "messages",
+  foreignKey: { name: "ticketId", allowNull: false },
+  onDelete: "CASCADE",
+});
+SupportMessage.belongsTo(SupportTicket, {
+  foreignKey: { name: "ticketId", allowNull: false },
+});
+SupportMessage.belongsTo(User, {
+  as: "sender",
+  foreignKey: { name: "senderId", allowNull: false },
+  onDelete: "CASCADE",
+});
+
+module.exports = {
+  sequelize,
+  User,
+  Subject,
+  Task,
+  StudySession,
+  Announcement,
+  Notification,
+  AdminActivity,
+  SupportTicket,
+  SupportMessage,
+};
